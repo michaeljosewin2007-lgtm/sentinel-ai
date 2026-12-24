@@ -1,0 +1,50 @@
+# Database only by default. Add the gateway in a container with: docker compose --profile app up -d --build
+name: sentinel-ai
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sentinel_owner
+      POSTGRES_PASSWORD: ${SENTINEL_DB_OWNER_PASSWORD:?Run "python scripts/setup_env.py" first}
+      POSTGRES_DB: sentinel
+    # Small footprint: this shares a laptop with other projects.
+    command: ["postgres", "-c", "shared_buffers=48MB", "-c", "max_connections=40", "-c", "work_mem=4MB", "-c", "maintenance_work_mem=32MB"]
+    ports:
+      - "127.0.0.1:${SENTINEL_DB_PORT:-5442}:5432"
+    volumes:
+      - sentinel-db:/var/lib/postgresql/data
+    mem_limit: 256m
+    cpus: 1.0
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sentinel_owner -d sentinel"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  gateway:
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SENTINEL_ENV: ${SENTINEL_ENV:-development}
+      SENTINEL_SECRET_KEY: ${SENTINEL_SECRET_KEY}
+      SENTINEL_COOKIE_SECURE: ${SENTINEL_COOKIE_SECURE:-false}
+      SENTINEL_DATABASE_URL: postgresql+psycopg://sentinel_app:${SENTINEL_DB_APP_PASSWORD}@db:5432/sentinel
+    ports:
+      - "127.0.0.1:${SENTINEL_PORT:-8100}:8100"
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+
+volumes:
+  sentinel-db:
