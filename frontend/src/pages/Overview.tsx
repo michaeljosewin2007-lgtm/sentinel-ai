@@ -4,7 +4,7 @@ import { query } from "../api";
 import { ActivityChart, BarList, ChartPanel, Legend } from "../charts";
 import { DecisionBadge, RiskMeter } from "../decision";
 import { BoundaryFlow } from "../flow";
-import { ms, num, percent, plural } from "../format";
+import { ms, num, percent, plural, visible } from "../format";
 import { categoryName, DECISION, DECISIONS, KIND, LABEL, LEVEL, LEVELS } from "../labels";
 import type { Buckets, EventPage, Stats } from "../types";
 import { Choice, Empty, Loaded, Page, Panel, Time, useData } from "../ui";
@@ -94,7 +94,7 @@ function Incidents({ source }: { source: Source }) {
                     <td className="min-w-56">
                       <Link to={`/events?search=${e.request_id}&source=ALL`} className="hover:text-accent">
                         {KIND[e.kind]}
-                        {e.tool_name && ` ${e.tool_name}`}
+                        {e.tool_name && ` ${visible(e.tool_name)}`}
                         {e.categories.length > 0 && `: ${e.categories.slice(0, 2).map(categoryName).join(", ").toLowerCase()}`}
                       </Link>
                     </td>
@@ -194,14 +194,14 @@ export default function Overview() {
                 </ChartPanel>
                 <ChartPanel
                   title="Tool calls"
-                  table={{ head: ["Tool", ...DECISIONS.map((d) => DECISION[d].name)], rows: byTool(s).map((t) => [t.tool, ...DECISIONS.map((d) => t.parts[d] ?? 0)]) }}
+                  table={{ head: ["Tool", ...DECISIONS.map((d) => DECISION[d].name)], rows: byTool(s).map((t) => [visible(t.tool), ...DECISIONS.map((d) => t.parts[d] ?? 0)]) }}
                 >
                   {s.tools.length > 0 && <Legend />}
                   <BarList
                     empty="No agent asked for a tool"
                     rows={byTool(s)
                       .slice(0, 6)
-                      .map((t) => ({ key: t.tool, name: t.tool, value: t.total, parts: t.parts, to: `/events${query({ kind: "TOOL", search: t.tool, source })}` }))}
+                      .map((t) => ({ key: t.tool, name: visible(t.tool), value: t.total, parts: t.parts, to: `/events${query({ kind: "TOOL", search: t.tool, source })}` }))}
                   />
                 </ChartPanel>
               </div>

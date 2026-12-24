@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { get, post, query } from "../api";
 import { DecisionBadge, EvidenceList, LabelTag, PolicyList, Reasons, RiskMeter } from "../decision";
-import { fullTime, ms, num } from "../format";
+import { fullTime, ms, num, visible } from "../format";
 import { CATEGORY, categoryName, DECISION, DECISIONS, KIND, LABEL } from "../labels";
 import { useSession } from "../session";
 import type { EventPage, ReviewStatus, SecurityEvent } from "../types";
@@ -70,8 +70,8 @@ function Detail({ event, onChange }: { event: SecurityEvent; onChange: (event: S
             ["Time", fullTime(event.created_at)],
             ["Type", KIND[event.kind]],
             ["Application", event.application_name],
-            ...(event.agent_name ? ([["Agent", event.agent_name]] as [string, string][]) : []),
-            ...(event.tool_name ? ([["Tool", event.tool_name]] as [string, string][]) : []),
+            ...(event.agent_name ? ([["Agent", visible(event.agent_name)]] as [string, string][]) : []),
+            ...(event.tool_name ? ([["Tool", visible(event.tool_name)]] as [string, string][]) : []),
             ["Origins", <span key="o" className="flex flex-wrap gap-1">{event.source_labels.length ? event.source_labels.map((l) => <LabelTag key={l} label={l} />) : "–"}</span>],
             ...(detail.failed_checks?.length ? ([["Failed checks", detail.failed_checks.join(", ").replace(/_/g, " ")]] as [string, string][]) : []),
             ...(event.content_length ? ([["Length", `${num(event.content_length)} characters`]] as [string, string][]) : []),
@@ -198,7 +198,7 @@ export default function Events() {
                       </td>
                       <td>
                         {KIND[e.kind]}
-                        {e.tool_name && <span className="block font-mono text-xs text-ink-3">{e.tool_name}</span>}
+                        {e.tool_name && <span className="block font-mono text-xs text-ink-3">{visible(e.tool_name)}</span>}
                       </td>
                       <td className="min-w-48 text-ink-2">{e.categories.length ? e.categories.slice(0, 3).map(categoryName).join(", ") : "–"}</td>
                       <td>
@@ -210,7 +210,7 @@ export default function Events() {
                       </td>
                       <td className="text-ink-2">
                         {e.application_name}
-                        {e.agent_name && <span className="block text-xs text-ink-3">{e.agent_name}</span>}
+                        {e.agent_name && <span className="block text-xs text-ink-3">{visible(e.agent_name)}</span>}
                       </td>
                       <td className="right text-ink-2">{ms(e.latency_ms)}</td>
                     </tr>

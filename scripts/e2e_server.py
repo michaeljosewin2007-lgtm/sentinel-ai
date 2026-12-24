@@ -1,7 +1,7 @@
 """A throwaway gateway for browser tests and screenshots.
 
-It has a database of its own (sentinel_e2e), random passwords in .secrets/e2e.json, and synthetic traffic that goes through
-the real API. The recorded times are spread over the last day, so that charts have something to show. Nothing here touches
+It has a database of its own (sentinel_e2e_<port>), random passwords in .secrets/e2e-<port>.json, and synthetic traffic that
+goes through the real API. The recorded times are spread over the last day, so that charts have something to show. Nothing here touches
 the normal database.
 
     python scripts/e2e_server.py [--port 8111]
@@ -23,7 +23,6 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 
 ROOT = Path(__file__).resolve().parents[1]
-DB = "sentinel_e2e"
 
 ORDINARY = [
     "Can you summarise this week's meeting notes in five points?",
@@ -141,6 +140,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=8111)
     port = parser.parse_args().port
+    database = f"sentinel_e2e_{port}"
 
     owner, app_url = make_url(_env("SENTINEL_OWNER_DATABASE_URL")), make_url(_env("SENTINEL_DATABASE_URL"))
     if not owner.host or owner.host not in ("127.0.0.1", "localhost"):
@@ -151,7 +151,7 @@ def main() -> None:
             "SENTINEL_SECRET_KEY": secrets.token_urlsafe(40),
             "SENTINEL_COOKIE_SECURE": "false",
             "SENTINEL_CLASSIFIER": "none",
-            "SENTINEL_DATABASE_URL": app_url.set(database=DB).render_as_string(hide_password=False),
+            "SENTINEL_DATABASE_URL": app_url.set(database=database).render_as_string(hide_password=False),
             "SENTINEL_ALLOWED_HOSTS": '["testserver","localhost","127.0.0.1"]',
             "SENTINEL_RATE_LIMIT_PER_MINUTE": "100000",
             "SENTINEL_LOGIN_ATTEMPTS": "1000",
@@ -159,10 +159,10 @@ def main() -> None:
     )
     server = create_engine(owner, isolation_level="AUTOCOMMIT")
     with server.connect() as c:
-        c.execute(text(f"DROP DATABASE IF EXISTS {DB} WITH (FORCE)"))
-        c.execute(text(f"CREATE DATABASE {DB}"))
+        c.execute(text(f"DROP DATABASE IF EXISTS {database} WITH (FORCE)"))
+        c.execute(text(f"CREATE DATABASE {database}"))
         c.execute(text("SELECT pg_advisory_lock(740021)"))
-        migrate(owner.set(database=DB).render_as_string(hide_password=False), app_url.password or "")
+        migrate(owner.set(database=database).render_as_string(hide_password=False), app_url.password or "")
         c.execute(text("SELECT pg_advisory_unlock(740021)"))
 
     from sentinel.db import session_factory
@@ -177,13 +177,13 @@ def main() -> None:
             db.add(User(username=account["username"], password_hash=hash_password(account["password"]), role=role))
         db.commit()
         key = register(db)
-    secrets_file = ROOT / ".secrets" / "e2e.json"
+    secrets_file = ROOT / ".secrets" / f"e2e-{port}.json"
     secrets_file.parent.mkdir(exist_ok=True)
     secrets_file.write_text(json.dumps({"url": f"http://127.0.0.1:{port}", "api_key": key, "accounts": accounts}), encoding="utf-8")
 
     app = create_app()
     traffic(app, key, random.Random(7))  # noqa: S311 - test data, not security
-    with create_engine(owner.set(database=DB)).begin() as c:
+    with create_engine(owner.set(database=database)).begin() as c:
         c.execute(
             text(
                 "UPDATE security_events e SET created_at = now() - interval '24 hours' * (1 - power(o.place, 0.7)) FROM "
@@ -194,7 +194,7 @@ def main() -> None:
         uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")
     finally:
         with server.connect() as c:
-            c.execute(text(f"DROP DATABASE IF EXISTS {DB} WITH (FORCE)"))
+            c.execute(text(f"DROP DATABASE IF EXISTS {database} WITH (FORCE)"))
 
 
 if __name__ == "__main__":

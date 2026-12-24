@@ -68,6 +68,7 @@ from .gateway import read_upload
 
 router = APIRouter(tags=["dashboard"])
 signed_in = [Depends(current_person)]
+CONSOLE_APP = "Sentinel console"
 
 
 def _get(db: Session, model: Any, key: str, name: str) -> Any:
@@ -209,8 +210,6 @@ def report(
 
 # --- Console: try the engines by hand ---------------------------------------------------------------------------------
 
-CONSOLE_APP = "Sentinel console"
-
 
 def console_caller(db: Session, person: Any) -> AppCaller:
     row = db.scalar(select(Application).where(Application.name == CONSOLE_APP))
@@ -299,8 +298,10 @@ def recent_segments(db: Db, limit: Annotated[int, Query(ge=1, le=100)] = 40, onl
 
 @router.get("/registry", dependencies=signed_in)
 def registry(db: Db) -> dict[str, Any]:
+    """The application behind the dashboard's own tests is left out: nobody connects to it, so it needs no keys or agents."""
+    applications = db.scalars(select(Application).where(Application.name != CONSOLE_APP).order_by(Application.name))
     return {
-        "applications": [views.application_view(a) for a in db.scalars(select(Application).order_by(Application.name))],
+        "applications": [views.application_view(a) for a in applications],
         "agents": [views.agent_view(a) for a in db.scalars(select(Agent).order_by(Agent.name))],
         "tools": [views.tool_view(t) for t in db.scalars(select(Tool).order_by(Tool.name))],
         "grants": [views.grant_view(g) for g in db.scalars(select(ToolGrant))],

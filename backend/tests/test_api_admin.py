@@ -161,10 +161,18 @@ def test_response_headers_and_unknown_host(anonymous):
     assert (
         r.headers["x-content-type-options"] == "nosniff"
         and "frame-ancestors 'none'" in r.headers["content-security-policy"]
+        and "default-src 'none'" in r.headers["content-security-policy"]
+        and "unsafe" not in r.headers["content-security-policy"]
         and r.headers["cache-control"] == "no-store"
     )
     assert anonymous.http.get("/api/v1/health", headers={"host": "evil.example"}).status_code == 400
     assert anonymous.call("GET", "/nope").json()["error"]["code"] == "not_found"
+
+
+def test_the_dashboards_own_application_is_not_listed(admin):
+    admin.call("POST", "/console/inspect", 200, json={"text": "hello"})
+    names = [a["name"] for a in admin.call("GET", "/registry", 200).json()["applications"]]
+    assert "Sentinel console" not in names
 
 
 # --- Policies ------------------------------------------------------------------------------------------------------------
