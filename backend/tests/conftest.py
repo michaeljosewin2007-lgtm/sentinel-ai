@@ -7,10 +7,9 @@ import secrets
 from collections.abc import Iterator
 
 import pytest
+from sentinel.cli import _env, migrate
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
-
-from sentinel.cli import _env, migrate
 
 TEST_DB = os.environ.get("SENTINEL_TEST_DB", "sentinel_test")  # parts of the suite can run side by side with different names
 assert TEST_DB.startswith("sentinel_test") and TEST_DB.isidentifier()

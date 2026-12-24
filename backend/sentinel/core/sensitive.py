@@ -131,7 +131,7 @@ def _d(
     return Detector(kind, category, severity, confidence, re.compile(pattern, flags), group, valid)
 
 
-_SECRET_WORD = (  # noqa: S105 - a pattern, not a secret
+_SECRET_WORD = (
     r"(?:password|passwd|pwd|passphrase|passcode|secret|api[_\- ]?key|access[_\- ]?key|auth[_\- ]?token|access[_\- ]?token|"
     r"refresh[_\- ]?token|client[_\- ]?secret|private[_\- ]?key|encryption[_\- ]?key|signing[_\- ]?key)"
 )

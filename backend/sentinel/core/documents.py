@@ -294,7 +294,7 @@ def extract_isolated(kind: str, data: bytes) -> Extracted:
     env = {k: v for k, v in os.environ.items() if k.upper() in ("SYSTEMROOT", "TEMP", "TMP", "LANG", "LC_ALL")}
     env["PYTHONUTF8"] = "1"
     try:
-        done = subprocess.run(
+        done = subprocess.run(  # noqa: S603 - fixed command, no shell, the file goes to standard input
             [sys.executable, "-I", "-m", "sentinel.workers.extract", kind],
             input=data,
             capture_output=True,

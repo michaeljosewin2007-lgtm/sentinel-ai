@@ -1,0 +1,5 @@
+Travel
+
+Book train tickets for trips of less than five hours. Hotels may cost up to 140 euros per night.
+
+Send receipts to the finance team within two weeks after the trip.

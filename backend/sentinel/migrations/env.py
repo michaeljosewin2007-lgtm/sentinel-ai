@@ -1,7 +1,6 @@
 from alembic import context
-from sqlalchemy import create_engine, pool
-
 from sentinel.models import Base
+from sqlalchemy import create_engine, pool
 
 url = context.config.get_main_option("sqlalchemy.url")
 engine = create_engine(url, poolclass=pool.NullPool, hide_parameters=True)

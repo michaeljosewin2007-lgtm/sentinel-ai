@@ -245,7 +245,7 @@ def _strings(value: Any, depth: int = 0) -> list[str]:
     return []
 
 
-def safe_arguments(arguments: Mapping[str, Any], limit: int = 300) -> dict[str, Any]:
+def safe_arguments(arguments: Mapping[str, Any], limit: int = 2000) -> dict[str, Any]:
     """Arguments as they may be shown to a reviewer: secrets removed, long text cut."""
 
     def clean(value: Any, depth: int = 0) -> Any:

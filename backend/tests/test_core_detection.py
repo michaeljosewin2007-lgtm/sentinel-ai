@@ -7,7 +7,6 @@ import codecs
 import time
 
 import pytest
-
 from sentinel.core.detection import inspect_segments
 from sentinel.core.detection.classifier import Verdict
 from sentinel.core.normalize import normalize

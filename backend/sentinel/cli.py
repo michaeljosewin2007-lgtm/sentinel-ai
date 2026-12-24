@@ -129,6 +129,21 @@ def cmd_create_user(args: argparse.Namespace) -> None:
     print(f"Created {args.role} {args.username}")
 
 
+def cmd_register_demo(_: argparse.Namespace) -> None:
+    from .config import ROOT, get_settings
+    from .db import session_factory
+    from .demo import register
+
+    if get_settings().env == "production":
+        sys.exit("The demo application is not meant for production")
+    with session_factory()() as db:
+        key = register(db)
+    target = ROOT / ".secrets" / "demo.env"
+    target.parent.mkdir(exist_ok=True)
+    target.write_text(f"SENTINEL_API_KEY={key}\n", encoding="utf-8")
+    print(f"Registered the demo application. Its API key is in {target.relative_to(ROOT).as_posix()}, older demo keys no longer work")
+
+
 def cmd_purge(_: argparse.Namespace) -> None:
     from .db import session_factory
     from .services.runtime import runtime
@@ -149,6 +164,9 @@ def main() -> None:
     user.add_argument("--role", choices=["viewer", "analyst", "admin"], default="admin")
     user.add_argument("--password-stdin", action="store_true", help="Read the password from standard input")
     user.set_defaults(run=cmd_create_user)
+    sub.add_parser("register-demo", help="Register the example application with its agent, tools and an API key").set_defaults(
+        run=cmd_register_demo
+    )
     sub.add_parser("purge", help="Delete events past the retention period").set_defaults(run=cmd_purge)
     args = parser.parse_args()
     args.run(args)

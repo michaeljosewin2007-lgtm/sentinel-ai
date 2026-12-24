@@ -7,7 +7,6 @@ import time
 import zipfile
 
 import pytest
-
 from sentinel.core.documents import DocumentError, chunk, detect_type, extract_html, extract_isolated
 from sentinel.core.output import inspect_output
 from sentinel.core.policy import DEFAULT_POLICIES, Kind, Policy, PolicyError, Scope, evaluate, validate_policy
