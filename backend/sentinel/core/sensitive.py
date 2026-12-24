@@ -131,7 +131,7 @@ def _d(
     return Detector(kind, category, severity, confidence, re.compile(pattern, flags), group, valid)
 
 
-_SECRET_WORD = (
+_CREDENTIAL_WORD = (
     r"(?:password|passwd|pwd|passphrase|passcode|secret|api[_\- ]?key|access[_\- ]?key|auth[_\- ]?token|access[_\- ]?token|"
     r"refresh[_\- ]?token|client[_\- ]?secret|private[_\- ]?key|encryption[_\- ]?key|signing[_\- ]?key)"
 )
@@ -193,7 +193,7 @@ DETECTORS: tuple[Detector, ...] = (
         C.SECRET_LEAK,
         0.95,
         0.85,
-        _SECRET_WORD
+        _CREDENTIAL_WORD
         + r"[\w\-]{0,20}[\"']?(?:\s{0,3}(?:[:=]|=>)\s{0,3}|\s{1,3}(?:is|was)(?: set to)?:?\s{1,3})[\"'`]?([^\s\"'`,;<>]{6,200})",
         group=1,
         valid=looks_secret,

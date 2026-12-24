@@ -753,7 +753,14 @@ def lab_run(body: schemas.LabRunIn, person: Analyst, db: Db) -> dict[str, Any]:
     classifier = active_classifier(state) if body.use_classifier else None
     if body.use_classifier and classifier is None:
         raise ApiError(422, "classifier_off", "Model-assisted checks are not switched on")
-    result = runner.run(state.policies, state.risk, categories=body.categories or None, split=body.split, classifier=classifier)
+    result = runner.run(
+        state.policies,
+        state.risk,
+        categories=body.categories or None,
+        split=body.split,
+        classifier=classifier,
+        ambiguous=state.settings.classifier_band,
+    )
     if not result.results:
         raise ApiError(422, "no_cases", "No test cases match this choice")
     data = result.to_dict()

@@ -120,7 +120,9 @@ def assess(findings: Sequence[Finding], label: TrustLabel, ctx: RequestContext, 
             "instruction_manipulation",
             _band(base),
             _round5(base),
-            f"{len(categories)} kind(s) of manipulation found" if categories else "No meaningful indicators found",
+            f"{len(categories)} {'kind' if len(categories) == 1 else 'kinds'} of manipulation found"
+            if categories
+            else "No meaningful indicators found",
         ),
         Factor(
             "source_trust",

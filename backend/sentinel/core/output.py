@@ -12,6 +12,7 @@ from .sensitive import Hit, ProtectedItem, _links, find_protected, find_sensitiv
 from .trust import TrustLabel
 from .types import CATEGORY_TEXT, Finding, Layer, RequestContext
 
+_ACRONYMS = {"AI", "API", "AWS", "GCP", "IBAN", "IP", "JWT", "PEM", "SSH", "SSN", "URL", "US"}
 _EPHEMERAL_KEY = os.urandom(32)
 
 
@@ -57,7 +58,7 @@ def inspect_output(
     counts: dict[str, int] = {}
     for h in hits:
         counts[h.kind] = counts.get(h.kind, 0) + 1
-        name = h.kind.replace("_", " ").lower()
+        name = " ".join(w if w in _ACRONYMS else w.lower() for w in h.kind.split("_"))
         if h.kind not in findings:
             detail = f" ({h.detail})" if h.detail else ""
             findings[h.kind] = Finding(

@@ -130,12 +130,14 @@ def load_cases() -> tuple[Case, ...]:
     )
 
 
-def run_case(case: Case, policies: Sequence[Policy], cfg: RiskConfig, classifier: Classifier | None = None) -> CaseResult:
+def run_case(
+    case: Case, policies: Sequence[Policy], cfg: RiskConfig, classifier: Classifier | None = None, ambiguous: tuple[int, int] = (20, 70)
+) -> CaseResult:
     started = time.perf_counter()
     if case.kind == "inspect":
         segments = [Segment(f"s{i + 1}", s["content"], TrustLabel(s["label"])) for i, s in enumerate(case.payload["segments"])]
         ctx = RequestContext(application="lab", environment="lab", tool_names=tuple(case.payload.get("tools", ())))
-        verdict = evaluate_inspection(segments, ctx, policies, cfg, classifier)
+        verdict = evaluate_inspection(segments, ctx, policies, cfg, classifier, ambiguous)
         decision, risk = verdict.decision, verdict.inspection.top.risk
         reasons = [f.reason for s in verdict.inspection.segments for f in s.findings if f.contribution >= 0.1]
         applied, score, level = verdict.applied, risk.score, risk.level
@@ -234,13 +236,14 @@ def run(
     categories: Iterable[str] | None = None,
     split: str | None = None,
     classifier: Classifier | None = None,
+    ambiguous: tuple[int, int] = (20, 70),
     progress: Callable[[CaseResult], None] | None = None,
 ) -> LabReport:
     wanted = set(categories) if categories else None
     results = []
     for case in load_cases():
         if (wanted is None or case.category in wanted) and (split is None or case.split == split):
-            result = run_case(case, policies, cfg or RiskConfig(), classifier)
+            result = run_case(case, policies, cfg or RiskConfig(), classifier, ambiguous)
             results.append(result)
             if progress:
                 progress(result)
