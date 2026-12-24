@@ -59,6 +59,14 @@ services:
       SENTINEL_SECRET_KEY: ${SENTINEL_SECRET_KEY:?Run "python scripts/setup_env.py" first}
       SENTINEL_COOKIE_SECURE: ${SENTINEL_COOKIE_SECURE:-true}
       SENTINEL_DATABASE_URL: *app-url
+      SENTINEL_ALLOWED_HOSTS: '${SENTINEL_ALLOWED_HOSTS:-["localhost","127.0.0.1"]}'
+      SENTINEL_RATE_LIMIT_PER_MINUTE: ${SENTINEL_RATE_LIMIT_PER_MINUTE:-600}
+      # Address of a reverse proxy whose X-Forwarded-For header may be believed. Sign-in limits count per client address.
+      FORWARDED_ALLOW_IPS: ${SENTINEL_TRUSTED_PROXY:-127.0.0.1}
+      SENTINEL_CLASSIFIER: ${SENTINEL_CLASSIFIER:-none}
+      SENTINEL_OLLAMA_URL: ${SENTINEL_OLLAMA_URL:-http://127.0.0.1:11434}
+      SENTINEL_OLLAMA_MODEL: ${SENTINEL_OLLAMA_MODEL:-qwen2.5:3b}
+      SENTINEL_OLLAMA_ALLOW_REMOTE: ${SENTINEL_OLLAMA_ALLOW_REMOTE:-false}
     ports:
       - "127.0.0.1:${SENTINEL_PORT:-8100}:8100"
     read_only: true

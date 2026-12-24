@@ -11,26 +11,40 @@ from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
 from typing import TYPE_CHECKING, Any, ParamSpec, TypeVar
 
 from .errors import ActionBlocked, ReviewRequired
-from .models import Authorization, Inspection, OutputCheck, Retrieval, Segment
+from .models import OUTSIDE, Authorization, Inspection, OutputCheck, Retrieval, Segment
 
 if TYPE_CHECKING:
     from .client import AsyncSentinel, Sentinel
 
 P = ParamSpec("P")
 R = TypeVar("R")
+LIMIT = 200  # the gateway accepts this many segments per request
 
 
 class _Context:
     def __init__(self, agent: str) -> None:
         self.agent = agent
         self.segment_ids: list[str] = []
+        self._outside: list[str] = []
 
-    def _add(self, ids: Iterable[str]) -> None:
+    def _add(self, ids: Iterable[str], outside: Iterable[str] = ()) -> None:
         self.segment_ids += [i for i in ids if i not in self.segment_ids]
+        self._outside += [i for i in outside if i not in self._outside]
+
+    def _inspected(self, result: Inspection) -> Inspection:
+        rows = result.raw["segments"]
+        self._add(result.segment_ids, [s["segment_id"] for s in rows if s["effective_label"] in OUTSIDE or s.get("tainted_by")])
+        return result
+
+    def _retrieved(self, result: Retrieval) -> Retrieval:
+        self._add([p.segment_id for p in result.passages], [p.segment_id for p in result.passages if p.trust_label in OUTSIDE])
+        return result
 
     @property
-    def _recent(self) -> list[str]:
-        return self.segment_ids[-200:]
+    def _context(self) -> list[str]:
+        """What to report. In a long conversation the newest segments, but always with the ones from outside: the model has read them."""
+        kept = self._outside[-LIMIT // 2 :]
+        return kept + [i for i in self.segment_ids if i not in kept][len(kept) - LIMIT :]
 
 
 def _arguments(function: Callable[..., Any], args: tuple[Any, ...], kwargs: dict[str, Any]) -> dict[str, Any]:
@@ -50,18 +64,14 @@ class Session(_Context):
         self._client = client
 
     def inspect(self, content: str | Segment | Iterable[Segment], **options: Any) -> Inspection:
-        result = self._client.inspect(content, agent=self.agent, **options)
-        self._add(result.segment_ids)
-        return result
+        return self._inspected(self._client.inspect(content, agent=self.agent, **options))
 
     def retrieve(self, query: str, **options: Any) -> Retrieval:
-        result = self._client.retrieve(query, **options)
-        self._add(p.segment_id for p in result.passages)
-        return result
+        return self._retrieved(self._client.retrieve(query, **options))
 
     def check_output(self, output: str, *, protected_context: Sequence[str] = (), allowed_kinds: Sequence[str] = ()) -> OutputCheck:
         result = self._client.check_output(
-            output, protected_context=protected_context, allowed_kinds=allowed_kinds, context_segment_ids=self._recent, agent=self.agent
+            output, protected_context=protected_context, allowed_kinds=allowed_kinds, context_segment_ids=self._context, agent=self.agent
         )
         self._add([result.segment_id])
         return result
@@ -69,7 +79,9 @@ class Session(_Context):
     def authorize(
         self, tool: str, arguments: Mapping[str, Any], *, origin: str = "USER_INPUT", approval_id: str | None = None
     ) -> Authorization:
-        return self._client.authorize(self.agent, tool, arguments, origin=origin, context_segment_ids=self._recent, approval_id=approval_id)
+        return self._client.authorize(
+            self.agent, tool, arguments, origin=origin, context_segment_ids=self._context, approval_id=approval_id
+        )
 
     def guard(self, tool: str, *, origin: str = "USER_INPUT") -> Callable[[Callable[P, R]], Callable[P, R]]:
         """Decorator: ask the gateway before every call and raise instead of running when it says no.
@@ -99,18 +111,14 @@ class AsyncSession(_Context):
         self._client = client
 
     async def inspect(self, content: str | Segment | Iterable[Segment], **options: Any) -> Inspection:
-        result = await self._client.inspect(content, agent=self.agent, **options)
-        self._add(result.segment_ids)
-        return result
+        return self._inspected(await self._client.inspect(content, agent=self.agent, **options))
 
     async def retrieve(self, query: str, **options: Any) -> Retrieval:
-        result = await self._client.retrieve(query, **options)
-        self._add(p.segment_id for p in result.passages)
-        return result
+        return self._retrieved(await self._client.retrieve(query, **options))
 
     async def check_output(self, output: str, *, protected_context: Sequence[str] = (), allowed_kinds: Sequence[str] = ()) -> OutputCheck:
         result = await self._client.check_output(
-            output, protected_context=protected_context, allowed_kinds=allowed_kinds, context_segment_ids=self._recent, agent=self.agent
+            output, protected_context=protected_context, allowed_kinds=allowed_kinds, context_segment_ids=self._context, agent=self.agent
         )
         self._add([result.segment_id])
         return result
@@ -119,7 +127,7 @@ class AsyncSession(_Context):
         self, tool: str, arguments: Mapping[str, Any], *, origin: str = "USER_INPUT", approval_id: str | None = None
     ) -> Authorization:
         return await self._client.authorize(
-            self.agent, tool, arguments, origin=origin, context_segment_ids=self._recent, approval_id=approval_id
+            self.agent, tool, arguments, origin=origin, context_segment_ids=self._context, approval_id=approval_id
         )
 
     def guard(self, tool: str, *, origin: str = "USER_INPUT") -> Callable[[Callable[P, Awaitable[R]]], Callable[P, Awaitable[R]]]:

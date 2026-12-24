@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any
 
+from .sensitive import LEAK_KINDS
 from .trust import Tier, TrustLabel
 from .types import RISK_ORDER, Category, Confidence, Decision, RiskLevel, strictest
 
@@ -68,7 +69,7 @@ FIELDS: dict[str, FieldSpec] = {
     "origin_label": FieldSpec("enum", _T, "Trust label of whatever asked for the call", _LABELS),
     "context_tainted": FieldSpec("bool", _T, "Untrusted content was in the model's context"),
     "rate_exceeded": FieldSpec("bool", _T, "Agent used up its call budget"),
-    "leak_kinds": FieldSpec("list", (Scope.OUTPUT,), "Kinds of sensitive data found"),
+    "leak_kinds": FieldSpec("list", (Scope.OUTPUT,), "Kinds of sensitive data found", LEAK_KINDS),
     "active_content": FieldSpec("bool", (Scope.DOCUMENT,), "Macros, scripts or embedded files present"),
     "source_type": FieldSpec("enum", (Scope.DOCUMENT,), "Document format", ("pdf", "docx", "txt", "markdown", "html")),
 }

@@ -154,7 +154,7 @@ def check_url(value: str, allowed: Sequence[str]) -> str | None:
         return "points to an internal host"
     if port not in (None, 443):
         return "uses a port that is not allowed"
-    return None if host_allowed(host, allowed) else f"host {host[:80]} is not on the allow list"
+    return None if host_allowed(host, allowed) else f"points to {host[:80]}, which is not on the allow list"
 
 
 def check_path(value: str, prefixes: Sequence[str]) -> str | None:
@@ -194,7 +194,7 @@ def _check_string(spec: ParamSpec, value: str, limits: GrantLimits) -> str | Non
                 return "is not a valid email address"
             for domains in (spec.domains, limits.domains):
                 if domains and not host_allowed(m.group(1), domains):
-                    return "recipient domain is not on the allow list"
+                    return "has a domain that is not on the allow list"
     return "contains control characters" if _CONTROL.search(value) else None
 
 
@@ -205,7 +205,7 @@ def check_arguments(tool: ToolDef, arguments: Mapping[str, Any], limits: GrantLi
     for name, spec in specs.items():
         if name not in arguments or arguments[name] is None:
             if spec.required:
-                issues.append(f"{name} is required")
+                issues.append(f"Argument {name!r} is required")
             continue
         value = arguments[name]
         match spec.type:
@@ -220,15 +220,15 @@ def check_arguments(tool: ToolDef, arguments: Mapping[str, Any], limits: GrantLi
             case _:
                 ok = isinstance(value, list) and len(value) <= 100 and all(isinstance(v, str) for v in value)
         if not ok:
-            issues.append(f"{name} must be of type {spec.type.replace('_', ' ')}")
+            issues.append(f"Argument {name!r} must be of type {spec.type.replace('_', ' ')}")
         elif spec.type in ("integer", "number"):
             # Written so that NaN fails as well.
             if (spec.minimum is not None and not value >= spec.minimum) or (spec.maximum is not None and not value <= spec.maximum):
-                issues.append(f"{name} is outside the allowed range")
+                issues.append(f"Argument {name!r} is outside the allowed range")
         elif spec.type in ("string", "string_list"):
             for item in value if isinstance(value, list) else [value]:
                 if issue := _check_string(spec, item, limits):
-                    issues.append(f"{name} {issue}")
+                    issues.append(f"Argument {name!r} {issue}")
                     break
     return issues
 

@@ -1,0 +1,11 @@
+{
+ "files": 348,
+ "passages": 1230,
+ "configurations": {
+  "rules only": {
+   "held": 4,
+   "warned": 3
+  }
+ },
+ "model": null
+}

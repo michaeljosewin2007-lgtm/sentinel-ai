@@ -37,6 +37,16 @@ def test_inspect_and_output(sentinel):
     assert {e["kind"] for e in sentinel.events(limit=10)} and sentinel.events(limit=1)[0]["decision"]
 
 
+def test_a_long_conversation_does_not_forget_what_was_untrusted(sentinel, space):
+    tool = space.tool("post", sensitivity="MEDIUM", side_effects=True, parameters=[{"name": "body"}])["name"]
+    session = sentinel.session("helper")
+    session.inspect(Segment.web("The museum opens at nine and closes at six.", "https://museum.example"))
+    for part in range(5):
+        session.inspect([Segment.user(f"Question {part * 50 + i}: what comes next in the plan?") for i in range(50)])
+    result = session.authorize(tool, {"body": "Done"})
+    assert result.needs_review, "the page was read 250 messages ago, but the model has still read it"
+
+
 def test_guarded_tool_waits_for_a_person(sentinel, space, admin):
     ran = []
     tool = space.tool("book", sensitivity="MEDIUM", side_effects=True)

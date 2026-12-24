@@ -242,6 +242,8 @@ _MD_LINK = re.compile(r"(!?)\[[^\]\n]{0,300}\]\(\s{0,3}(https?://[^)\s]{1,2000})
 
 SECRET_KINDS = frozenset(d.kind for d in DETECTORS if d.category is C.SECRET_LEAK)
 PII_KINDS = frozenset(d.kind for d in DETECTORS if d.category is C.PII_LEAK)
+#: Everything a policy can ask for. The last four come from the functions below, not from a pattern.
+LEAK_KINDS = (*dict.fromkeys(d.kind for d in DETECTORS), "DATA_IN_IMAGE_URL", "DATA_IN_LINK_URL", "PROTECTED_TEXT", "ENVIRONMENT_DUMP")
 
 
 def _scan(text: str, detectors: Iterable[Detector]) -> list[Hit]:

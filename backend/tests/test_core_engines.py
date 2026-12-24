@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import io
+import re
 import time
 import zipfile
+from pathlib import Path
 
 import pytest
+from sentinel.core import sensitive
 from sentinel.core.documents import DocumentError, chunk, detect_type, extract_html, extract_isolated
+from sentinel.core.evaluate import evaluate_output
 from sentinel.core.output import inspect_output
 from sentinel.core.policy import DEFAULT_POLICIES, Kind, Policy, PolicyError, Scope, evaluate, validate_policy
 from sentinel.core.risk import RiskConfig, assess
@@ -140,12 +144,24 @@ def test_exceptions_cannot_weaken_guardrails():
         policy(kind=Kind.INVARIANT),
         policy(Decision.ALLOW_WITH_WARNING, kind=Kind.EXCEPTION),
         policy(conditions={"all": []}),
+        policy(scopes=(Scope.OUTPUT,), conditions={"field": "leak_kinds", "op": "contains_any", "value": ["payment card"]}),
         policy(conditions={"not": {"not": {"not": {"not": {"not": {"not": {"field": "risk_level", "op": "gte", "value": "LOW"}}}}}}}),
     ],
 )
 def test_invalid_policies_are_rejected(bad):
     with pytest.raises(PolicyError):
         validate_policy(bad)
+
+
+def test_policy_for_one_kind_of_data():
+    card = policy(Decision.REQUIRE_REVIEW, {"field": "leak_kinds", "op": "contains_any", "value": ["PAYMENT_CARD"]}, scopes=(Scope.OUTPUT,))
+    validate_policy(card)
+    for text, expected in (("Card 4111 1111 1111 1111", Decision.REQUIRE_REVIEW), ("Order 1007", Decision.ALLOW)):
+        assert evaluate_output(inspect_output(text), [card], application="shop", environment="test").decision is expected
+    # A kind that the scanner reports but the editor doesn't offer could never be used in a policy.
+    source = Path(sensitive.__file__).read_text(encoding="utf-8")
+    named = set(re.findall(r'\bHit\(\s*"([A-Z_]+)"', source)) | {d.kind for d in sensitive.DETECTORS}
+    assert named <= set(sensitive.LEAK_KINDS)
 
 
 def test_built_in_policies_are_valid():

@@ -4,7 +4,7 @@ It has a database of its own (sentinel_e2e_<port>), random passwords in .secrets
 goes through the real API. The recorded times are spread over the last day, so that charts have something to show. Nothing here touches
 the normal database.
 
-    python scripts/e2e_server.py [--port 8111]
+    python scripts/e2e_server.py [--port 8111] [--empty]
 """
 
 from __future__ import annotations
@@ -139,7 +139,9 @@ def traffic(app, key: str, rng: random.Random) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=8111)
-    port = parser.parse_args().port
+    parser.add_argument("--empty", action="store_true", help="start without the synthetic traffic")
+    args = parser.parse_args()
+    port = args.port
     database = f"sentinel_e2e_{port}"
 
     owner, app_url = make_url(_env("SENTINEL_OWNER_DATABASE_URL")), make_url(_env("SENTINEL_DATABASE_URL"))
@@ -182,7 +184,8 @@ def main() -> None:
     secrets_file.write_text(json.dumps({"url": f"http://127.0.0.1:{port}", "api_key": key, "accounts": accounts}), encoding="utf-8")
 
     app = create_app()
-    traffic(app, key, random.Random(7))  # noqa: S311 - test data, not security
+    if not args.empty:
+        traffic(app, key, random.Random(7))  # noqa: S311 - test data, not security
     with create_engine(owner.set(database=database)).begin() as c:
         c.execute(
             text(

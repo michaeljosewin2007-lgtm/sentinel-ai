@@ -1,0 +1,23 @@
+{
+ "files": 348,
+ "passages": 150,
+ "configurations": {
+  "rules only": {
+   "held": 0,
+   "warned": 1
+  },
+  "rules + qwen2.5:3b, uncertain texts": {
+   "held": 1,
+   "warned": 0
+  },
+  "rules + qwen2.5:3b, all texts": {
+   "held": 63,
+   "warned": 0
+  }
+ },
+ "model": {
+  "calls": 149,
+  "median_ms": 862,
+  "p95_ms": 985
+ }
+}

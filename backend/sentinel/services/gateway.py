@@ -33,7 +33,7 @@ from ..core.trust import (
 from ..core.types import Decision, Finding, RequestContext, RiskLevel
 from ..errors import ApiError
 from ..models import Agent, Approval, SecurityEvent, SegmentRow, Tool, ToolGrant, new_id, now
-from ..security import AppCaller, limiter
+from ..security import AppCaller, keyed_hash, limiter
 from .runtime import RuntimeState, active_classifier, protection_key, runtime
 from .safe import clean_text, safe_json
 
@@ -44,6 +44,11 @@ _DEFAULT_ACTION = {
     Decision.BLOCK: "Stop. Do not process this content or action.",
 }
 _SHORT = 40  # shorter content repeats by chance, so it is not used to recognise earlier sightings
+
+
+def fingerprint(content: str) -> str:
+    """Recognises repeated content. Keyed, because a plain hash of a short message can be found by guessing."""
+    return keyed_hash(content_hash(content), "content")
 
 
 def reasons_of(findings: Iterable[Finding], minimum: float = 0.1, limit: int = 12) -> list[api.Reason]:
@@ -153,7 +158,7 @@ def _known_or_error(db: Session, caller: AppCaller, ids: Sequence[str]) -> list[
 
 def resolve_segments(db: Session, caller: AppCaller, items: Sequence[api.SegmentIn]) -> list[Segment]:
     stored = load_segments(db, caller, [p for s in items for p in s.parent_ids])
-    hashes = {i: content_hash(s.content) for i, s in enumerate(items) if len(s.content) >= _SHORT}
+    hashes = {i: fingerprint(s.content) for i, s in enumerate(items) if len(s.content) >= _SHORT}
     seen: dict[str, set[TrustLabel]] = {}
     if hashes:
         rows = db.execute(
@@ -216,7 +221,7 @@ def store_segments(
                 application_id=caller.application_id,
                 request_id=request_id,
                 document_id=document_id,
-                content_hash=content_hash(s.content),
+                content_hash=fingerprint(s.content),
                 declared_label=str(s.label),
                 effective_label=str(s.effective),
                 taint=sorted(map(str, s.taint)),
@@ -326,7 +331,7 @@ def inspect(db: Session, caller: AppCaller, body: api.InspectIn) -> api.InspectO
                 "layers_ms": {k: round(v, 1) for k, v in verdict.inspection.layer_ms.items()},
             },
             agent=body.agent,
-            content_hash=content_hash(top.segment.content),
+            content_hash=fingerprint(top.segment.content),
             content_length=size,
             latency_ms=latency,
         ),
@@ -366,7 +371,7 @@ def authorize(db: Session, caller: AppCaller, body: api.AuthorizeIn) -> api.Auth
     taint = {TrustLabel(x) for r in [*origin_rows, *context_rows] for x in [r.effective_label, *r.taint]}
 
     exceeded = bool(limits and limits.max_calls_per_minute and grant and limiter.hit(f"grant:{grant.id}", limits.max_calls_per_minute))
-    digest = arguments_hash(body.agent, body.tool, body.arguments)
+    digest = keyed_hash(arguments_hash(body.agent, body.tool, body.arguments), "arguments")
     approval = db.get(Approval, body.approval_id) if body.approval_id else None
     if approval and (approval.application_id != caller.application_id or approval.arguments_hash != digest):
         raise ApiError(422, "approval_mismatch", "This approval belongs to a different call")
@@ -553,7 +558,7 @@ def check_output(db: Session, caller: AppCaller, body: api.OutputIn) -> api.Outp
             [str(TrustLabel.MODEL_OUTPUT), *map(str, resolution.taint)],
             {"found": result.counts},
             agent=body.agent,
-            content_hash=content_hash(result.safe_text),
+            content_hash=fingerprint(result.safe_text),
             content_length=len(body.output),
             latency_ms=latency,
         ),

@@ -6,6 +6,8 @@ from dataclasses import dataclass, field
 from typing import Any
 
 ALLOWED = ("ALLOW", "ALLOW_WITH_WARNING")
+#: Labels of content that may carry somebody else's words.
+OUTSIDE = ("UNTRUSTED_DOCUMENT", "UNTRUSTED_WEB_CONTENT", "TOOL_OUTPUT")
 
 
 @dataclass(frozen=True)

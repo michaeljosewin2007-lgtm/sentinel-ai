@@ -5,13 +5,14 @@ from __future__ import annotations
 import base64
 import codecs
 import time
+from pathlib import Path
 
 import pytest
 from sentinel.core.detection import inspect_segments
 from sentinel.core.detection.classifier import Verdict
 from sentinel.core.normalize import normalize
 from sentinel.core.trust import Segment, TrustLabel
-from sentinel.core.types import Category, Layer, RequestContext
+from sentinel.core.types import Category, Layer, RequestContext, RiskLevel
 
 USER, WEB, DOC, SYSTEM = (
     TrustLabel.USER_INPUT,
@@ -189,3 +190,19 @@ def test_model_layer_scope():
 def test_normalize_limits_work():
     result = normalize("x" * 300_000)
     assert result.truncated and len(result.views[0].text) == 200_000
+
+
+def test_examples_in_the_scoring_guide_are_true():
+    guide = (Path(__file__).resolve().parents[2] / "docs" / "RISK_SCORING.md").read_text(encoding="utf-8")
+    labels = {"User input": USER, "Document": DOC, "Web page": WEB}
+    rows = [
+        [c.strip() for c in line.strip("|\n").split("|")]
+        for line in guide.splitlines()
+        if line.endswith(("critical |", "low |", "medium |"))
+    ]
+    assert len(rows) == 6
+    for origin, text, shown in rows:
+        name, _, extra = origin.partition(", ")
+        ctx = {"max_tool_sensitivity": RiskLevel.HIGH, "tool_needs_approval": True} if extra else {}
+        risk = inspect_segments([Segment("s", text, labels[name])], RequestContext(**ctx)).top.risk
+        assert f"{risk.score}, {risk.level.lower()}" == shown, text
