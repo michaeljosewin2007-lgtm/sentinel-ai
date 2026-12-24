@@ -208,7 +208,7 @@ export default function Events() {
                           ))}
                         </span>
                       </td>
-                      <td className="text-ink-2">
+                      <td className="whitespace-nowrap text-ink-2">
                         {e.application_name}
                         {e.agent_name && <span className="block text-xs text-ink-3">{visible(e.agent_name)}</span>}
                       </td>

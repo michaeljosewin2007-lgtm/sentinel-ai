@@ -1,4 +1,7 @@
-@import "tailwindcss";
+/* Only the app itself decides which styles are needed, so tests don't change the result. */
+@import "tailwindcss" source("./");
+@source not "./**/*.test.{ts,tsx}";
+@source not "./test-*";
 @import "@fontsource-variable/ibm-plex-sans/wght.css";
 @import "@fontsource/ibm-plex-mono/latin-400.css";
 

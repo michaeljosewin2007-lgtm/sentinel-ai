@@ -23,7 +23,7 @@ export function customPeriod(from: string, to: string): { start: string; end: st
 
 function Table({ title, head, rows }: { title: string; head: [string, string]; rows: [string, number][] }) {
   return (
-    <Panel title={title} flush className="mb-4 break-inside-avoid">
+    <Panel title={title} flush>
       {rows.length ? (
         <table className="data-table">
           <thead>
@@ -68,12 +68,16 @@ function Summary({ stats: s }: { stats: Stats }) {
         {open > 0 && ` ${plural(open, "decision")} still ${open === 1 ? "waits" : "wait"} for a review.`}
       </p>
       <ActivityChart stats={s} />
-      <div className="-mb-4 gap-4 md:columns-2 xl:columns-3">
-        <Table title="Decisions" head={["Decision", "Requests"]} rows={DECISIONS.map((d) => [DECISION[d].name, s.decisions[d]])} />
-        <Table title="Risk levels" head={["Level", "Requests"]} rows={LEVELS.map((l) => [LEVEL[l].name, s.risk_levels[l] ?? 0])} />
-        <Table title="Applications" head={["Application", "Requests"]} rows={Object.entries(s.applications)} />
-        <Table title="Detections" head={["Kind", "Requests"]} rows={Object.entries(s.categories).map(([c, n]) => [categoryName(c), n])} />
-        <Table title="Policies that applied" head={["Policy", "Times"]} rows={s.policies.map((p) => [`${p.id} ${p.name}`, p.count])} />
+      <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="space-y-4">
+          <Table title="Decisions" head={["Decision", "Requests"]} rows={DECISIONS.map((d) => [DECISION[d].name, s.decisions[d]])} />
+          <Table title="Risk levels" head={["Level", "Requests"]} rows={LEVELS.map((l) => [LEVEL[l].name, s.risk_levels[l] ?? 0])} />
+          <Table title="Applications" head={["Application", "Requests"]} rows={Object.entries(s.applications)} />
+        </div>
+        <div className="grid items-start gap-4 xl:contents">
+          <Table title="Detections" head={["Kind", "Requests"]} rows={Object.entries(s.categories).map(([c, n]) => [categoryName(c), n])} />
+          <Table title="Policies that applied" head={["Policy", "Times"]} rows={s.policies.map((p) => [`${p.id} ${p.name}`, p.count])} />
+        </div>
       </div>
       <p className="text-sm text-ink-3">These numbers cover what the gateway saw and recognised. Attacks it did not detect are not in them.</p>
     </div>

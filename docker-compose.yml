@@ -24,20 +24,41 @@ services:
       timeout: 3s
       retries: 20
 
-  gateway:
+  # Creates or updates the tables, then stops. Only this step knows the password of the database owner.
+  migrate:
     profiles: ["app"]
-    build:
+    image: sentinel-ai
+    build: &build
       context: .
       dockerfile: docker/Dockerfile
-    restart: unless-stopped
+    command: ["python", "-m", "sentinel.cli", "migrate"]
     depends_on:
       db:
         condition: service_healthy
     environment:
+      SENTINEL_SECRET_KEY: ${SENTINEL_SECRET_KEY:?Run "python scripts/setup_env.py" first}
+      SENTINEL_COOKIE_SECURE: ${SENTINEL_COOKIE_SECURE:-true}
+      SENTINEL_DATABASE_URL: &app-url postgresql+psycopg://sentinel_app:${SENTINEL_DB_APP_PASSWORD}@db:5432/sentinel
+      SENTINEL_OWNER_DATABASE_URL: postgresql+psycopg://sentinel_owner:${SENTINEL_DB_OWNER_PASSWORD}@db:5432/sentinel
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+
+  gateway:
+    profiles: ["app"]
+    image: sentinel-ai
+    build: *build
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
       SENTINEL_ENV: ${SENTINEL_ENV:-development}
-      SENTINEL_SECRET_KEY: ${SENTINEL_SECRET_KEY}
-      SENTINEL_COOKIE_SECURE: ${SENTINEL_COOKIE_SECURE:-false}
-      SENTINEL_DATABASE_URL: postgresql+psycopg://sentinel_app:${SENTINEL_DB_APP_PASSWORD}@db:5432/sentinel
+      SENTINEL_SECRET_KEY: ${SENTINEL_SECRET_KEY:?Run "python scripts/setup_env.py" first}
+      SENTINEL_COOKIE_SECURE: ${SENTINEL_COOKIE_SECURE:-true}
+      SENTINEL_DATABASE_URL: *app-url
     ports:
       - "127.0.0.1:${SENTINEL_PORT:-8100}:8100"
     read_only: true
@@ -45,6 +66,7 @@ services:
     cap_drop: ["ALL"]
     security_opt: ["no-new-privileges:true"]
     mem_limit: 512m
+    pids_limit: 200
 
 volumes:
   sentinel-db:

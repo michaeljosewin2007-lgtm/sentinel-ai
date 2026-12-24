@@ -36,6 +36,32 @@ export async function asApplication(request: APIRequestContext, path: string, da
   return { status: response.status(), body: await response.json() };
 }
 
+/** Texts that are drawn over each other, such as a note on top of a table. */
+export const overlaps = (page: Page) =>
+  page.evaluate(() => {
+    const texts = [...document.querySelectorAll<HTMLElement>("main *")].flatMap((element) => {
+      const box = element.getBoundingClientRect();
+      // Closed sections and texts for screen readers are not drawn.
+      if (!element.checkVisibility() || element.closest("details:not([open])") !== null || box.width <= 1 || element.closest(".sr-only")) return [];
+      const own = [...element.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim());
+      const range = document.createRange();
+      return own.flatMap((node) => {
+        range.selectNodeContents(node);
+        return [...range.getClientRects()].filter((r) => r.width > 2 && r.height > 2).map((r) => ({ r, text: node.textContent!.trim().slice(0, 40) }));
+      });
+    });
+    const found = new Set<string>();
+    texts.forEach((a, i) => {
+      for (const b of texts.slice(i + 1)) {
+        const x = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+        const y = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+        // Line boxes are taller than the letters, so a small vertical overlap is normal.
+        if (x > 3 && y > 0.35 * Math.min(a.r.height, b.r.height)) found.add(`"${a.text}" over "${b.text}"`);
+      }
+    });
+    return [...found];
+  });
+
 /** Collects everything the browser complains about, including blocked scripts and styles. */
 export function watch(page: Page): string[] {
   const problems: string[] = [];

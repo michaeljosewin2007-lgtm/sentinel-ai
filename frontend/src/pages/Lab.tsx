@@ -121,7 +121,7 @@ function CaseDetail({ result, item, category }: { result: LabResult; item?: LabC
         rows={[
           ["Result", <Outcome key="o" passed={result.passed} />],
           ["Decision", <DecisionBadge key="d" decision={result.actual} />],
-          ["Expected", result.expected.map((d) => DECISION[d].name.toLowerCase()).join(" or ")],
+          ["Expected", result.expected.map((d, i) => (i ? DECISION[d].name.toLowerCase() : DECISION[d].name)).join(" or ")],
           ["Risk", <RiskMeter key="r" level={result.risk_level} score={result.risk_score} />],
           ["Group", `${category}, ${(SPLIT[result.split] ?? result.split).toLowerCase()}`],
           ...(result.policies.length ? ([["Policies", result.policies.join(", ")]] as [string, string][]) : []),

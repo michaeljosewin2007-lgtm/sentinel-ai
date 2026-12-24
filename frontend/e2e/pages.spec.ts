@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { signIn, watch } from "./helpers";
+import { overlaps, signIn, watch } from "./helpers";
 
 const PAGES: [path: string, heading: string, ready: string][] = [
   ["/", "Overview", "Recent incidents"],
@@ -29,6 +29,7 @@ test("every page works on a large screen, without browser errors or accessibilit
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
       await expect(page.getByText(ready).first()).toBeVisible();
+      expect.soft(await overlaps(page), path).toEqual([]);
       const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
       expect.soft(violations.map((v) => `${path} ${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
     });
@@ -40,8 +41,8 @@ test("every page fits a phone, and the menu works there", async ({ page }) => {
   test.setTimeout(60_000);
   const problems = watch(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  await signIn(page, "analyst");
-  for (const [path, heading, ready] of PAGES.filter(([p]) => !p.includes("access") && !p.includes("people"))) {
+  await signIn(page, "admin");
+  for (const [path, heading, ready] of PAGES) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
     await expect(page.getByText(ready).first()).toBeAttached();

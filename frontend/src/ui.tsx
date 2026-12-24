@@ -70,7 +70,8 @@ export function Panel({
           {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
         </div>
       )}
-      <div className={flush ? "flush overflow-x-auto" : cx("px-4 pb-4 sm:px-5 sm:pb-5", !title && "pt-4 sm:pt-5")}>{children}</div>
+      {/* "relative" keeps texts for screen readers inside the scrolling area; without it they widen the page. */}
+      <div className={flush ? "flush relative overflow-x-auto" : cx("px-4 pb-4 sm:px-5 sm:pb-5", !title && "pt-4 sm:pt-5")}>{children}</div>
     </section>
   );
 }

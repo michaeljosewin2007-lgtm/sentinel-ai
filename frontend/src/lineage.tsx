@@ -5,7 +5,7 @@ import type { SegmentNode } from "./types";
 
 const OUTSIDE = new Set(["UNTRUSTED_DOCUMENT", "UNTRUSTED_WEB_CONTENT", "TOOL_OUTPUT"]);
 const W = 210;
-const H = 92;
+const H = 104;
 const GAP_X = 72;
 const GAP_Y = 18;
 
@@ -67,10 +67,8 @@ export function Lineage({ nodes, root }: { nodes: SegmentNode[]; root: string })
             className={`absolute overflow-hidden rounded-md border bg-plane px-3 py-2 text-sm ${node.id === root ? "border-accent" : outside(node) ? "border-warn/70" : "border-edge"}`}
             style={{ left: x, top: y, width: W, height: H }}
           >
-            <p className="truncate font-medium">
-              {LABEL[node.effective_label]}
-              {node.declared_label !== node.effective_label && <span className="font-normal text-ink-3"> (sent as {LABEL[node.declared_label].toLowerCase()})</span>}
-            </p>
+            <p className="truncate font-medium">{LABEL[node.effective_label]}</p>
+            {node.declared_label !== node.effective_label && <p className="truncate text-ink-3">Sent as {LABEL[node.declared_label].toLowerCase()}</p>}
             <p className="truncate text-ink-3" title={node.origin.title || node.origin.uri}>
               {node.origin.title || node.origin.uri || (OPERATION[node.operation] ?? words(node.operation))}
             </p>

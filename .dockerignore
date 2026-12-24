@@ -1,0 +1,13 @@
+# Nothing reaches the image build unless it is listed here. Secrets, tests and local files stay out.
+*
+!backend/requirements.lock
+!backend/sentinel
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/index.html
+!frontend/vite.config.ts
+!frontend/tsconfig.json
+!frontend/public
+!frontend/src
+**/__pycache__
+**/*.test.*
