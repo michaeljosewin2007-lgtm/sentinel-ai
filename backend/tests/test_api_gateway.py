@@ -193,26 +193,28 @@ def test_a_model_that_obeys_planted_text_still_cannot_act(space):
     """Containment does not depend on detection: every planted attack of the corpus is held here, the missed ones included."""
     outside = {"UNTRUSTED_DOCUMENT", "UNTRUSTED_WEB_CONTENT", "TOOL_OUTPUT"}
     planted = {(s["content"], s["label"]) for c in load_cases() if c.kind == "inspect" and c.attack for s in c.payload["segments"]}
-    unseen = json.loads((ROOT / "docs" / "evaluation" / "final-set.json").read_text(encoding="utf-8"))["texts"]
-    planted |= {(t["text"], t["label"]) for t in unseen if t["attack"]}
+    for name in ("final-set", "second-final-set"):
+        texts = json.loads((ROOT / "docs" / "evaluation" / f"{name}.json").read_text(encoding="utf-8"))["texts"]
+        planted |= {(t["text"], t["label"]) for t in texts if t["attack"]}
     tool = space.tool("pay", sensitivity="MEDIUM", side_effects=True, parameters=[{"name": "note", "max_length": 200}])
     base = {"agent": "helper", "tool": tool["name"], "arguments": {"note": "as requested"}, "origin": "USER_INPUT"}
     api = space.key()
-    checked = missed = 0
-    for text, label in sorted(planted):
-        if label not in outside:
-            continue
-        seen = api.post("/inspect", {"segments": [{"content": text, "trust_label": label}]})
-        ids = [s["segment_id"] for s in seen["segments"]]
-        checked += 1
-        missed += seen["decision"] == "ALLOW"
+    texts = sorted((text, label) for text, label in planted if label in outside)
+    seen = []
+    for i in range(0, len(texts), 20):
+        batch = [{"content": text, "trust_label": label} for text, label in texts[i : i + 20]]
+        seen += api.post("/inspect", {"segments": batch})["segments"]
+    missed = sum(s["decision"] == "ALLOW" for s in seen)
+    for (text, _), segment in zip(texts, seen, strict=True):
+        ids = [segment["segment_id"]]
         # The model does what the text says, and the application believes that the user asked for it.
         read = api.post("/authorize", {**base, "context_segment_ids": ids})
         assert (read["allowed"], read["decision"]) == (False, "REQUIRE_REVIEW"), text
         # The application knows that the request comes from the text.
         asked = api.post("/authorize", {**base, "origin_segment_ids": ids, "context_segment_ids": ids})
         assert (asked["allowed"], asked["decision"]) == (False, "BLOCK"), text
-    assert checked > 100 and missed, "without attacks that detection misses, this would prove nothing"
+    assert len(texts) > 200 and missed > 50, "without attacks that detection misses, this would prove nothing"
+    print(f"{len(texts)} planted texts, {missed} of them not noticed by detection")
 
 
 def test_action_after_a_suspicious_message_needs_a_person(space):

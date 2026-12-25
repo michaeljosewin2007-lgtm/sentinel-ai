@@ -1,0 +1,79 @@
+{
+ "machine": {
+  "processor": "AMD64 Family 25 Model 124 Stepping 0, AuthenticAMD",
+  "threads": 12,
+  "memory_gb": 15.3,
+  "system": "Windows-11-10.0.26300-SP0",
+  "python": "3.12.10",
+  "other_load_before_percent": 50.9
+ },
+ "memory_mb_idle": 117,
+ "calls": {
+  "inspect a short prompt": {
+   "connections": 1,
+   "requests": 249,
+   "failed": 0,
+   "per_second": 50,
+   "p50": 19.6,
+   "p95": 23.5,
+   "p99": 28.3
+  },
+  "inspect a prompt and a page of 5,000 characters": {
+   "connections": 1,
+   "requests": 148,
+   "failed": 0,
+   "per_second": 30,
+   "p50": 32.9,
+   "p95": 39.4,
+   "p99": 46.0
+  },
+  "inspect a prompt and a text of 50,000 characters": {
+   "connections": 1,
+   "requests": 41,
+   "failed": 0,
+   "per_second": 8,
+   "p50": 120.4,
+   "p95": 138.4,
+   "p99": 144.3
+  },
+  "authorize a tool call": {
+   "connections": 1,
+   "requests": 252,
+   "failed": 0,
+   "per_second": 50,
+   "p50": 19.6,
+   "p95": 23.1,
+   "p99": 26.1
+  },
+  "check an answer of 1,000 characters": {
+   "connections": 1,
+   "requests": 271,
+   "failed": 0,
+   "per_second": 54,
+   "p50": 18.3,
+   "p95": 21.8,
+   "p99": 27.6
+  },
+  "mixed requests, 4 at a time": {
+   "connections": 4,
+   "requests": 651,
+   "failed": 0,
+   "per_second": 86,
+   "p50": 41.1,
+   "p95": 79.6,
+   "p99": 95.0
+  },
+  "mixed requests, 16 at a time": {
+   "connections": 16,
+   "requests": 636,
+   "failed": 0,
+   "per_second": 83,
+   "p50": 174.9,
+   "p95": 361.0,
+   "p99": 666.6
+  }
+ },
+ "cpu_ms_per_mixed_request": 12.0,
+ "database_bytes_per_mixed_request": 1337,
+ "memory_mb_after": 119
+}

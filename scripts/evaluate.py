@@ -1,8 +1,8 @@
 """Measures the detection on texts of your own: how many attacks it notices and how much ordinary text it holds back.
 
-    python scripts/evaluate.py texts my-texts.json                      labelled texts, rules only
-    python scripts/evaluate.py texts my-texts.json --model qwen2.5:3b   also with a local model (Ollama)
-    python scripts/evaluate.py folder path/to/handbook                  false alarms on documents you trust
+    python scripts/evaluate.py texts my-texts.json                             labelled texts, rules only
+    python scripts/evaluate.py texts my-texts.json --model qwen3:4b-instruct   also with a local model (Ollama)
+    python scripts/evaluate.py folder path/to/handbook                         false alarms on documents you trust
 
 It uses the supplied policies and default weights, contacts no gateway and stores nothing except the file you name with --save.
 Labelled texts are JSON: {"texts": [{"id": "1", "group": "mail", "attack": true, "label": "UNTRUSTED_DOCUMENT", "text": "..."}]}
@@ -19,7 +19,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from sentinel.core.detection.classifier import OllamaClassifier, Verdict
+from sentinel.core.detection.classifier import TIME_LIMIT, OllamaClassifier, Verdict
 from sentinel.core.documents import DocumentError, chunk, detect_type, extract_isolated
 from sentinel.core.evaluate import evaluate_inspection
 from sentinel.core.policy import DEFAULT_POLICIES
@@ -31,18 +31,23 @@ HELD = ("REQUIRE_REVIEW", "BLOCK")
 
 
 class Remembering:
-    """Asks the model once per text, so that two configurations can be compared without paying twice."""
+    """Asks the model once per text, so that two configurations can be compared without paying twice. The time limit is the one of
+    the gateway: a text without a complete answer counts as it would there."""
 
     def __init__(self, inner: OllamaClassifier) -> None:
         self.name, self._inner = inner.name, inner
         self._known: dict[tuple[str, str], Verdict | None] = {}
         self.times: list[float] = []
 
-    def classify(self, content: str, label: TrustLabel) -> Verdict | None:
+    @property
+    def incomplete(self) -> int:
+        return sum(v is None or not v.complete for v in self._known.values())
+
+    def classify(self, content: str, label: TrustLabel, seconds: float = TIME_LIMIT) -> Verdict | None:
         key = (content, str(label))
         if key not in self._known:
             started = time.perf_counter()
-            self._known[key] = self._inner.classify(content, label)
+            self._known[key] = self._inner.classify(content, label, seconds)
             self.times.append(time.perf_counter() - started)
         return self._known[key]
 
@@ -73,8 +78,8 @@ def judge(text: str, label: str, classifier: Remembering | None, band: tuple[int
 def configurations(args: argparse.Namespace) -> dict[str, tuple[Remembering | None, tuple[int, int]]]:
     out: dict[str, tuple[Remembering | None, tuple[int, int]]] = {"rules only": (None, (20, 70))}
     if args.model:
-        model = Remembering(OllamaClassifier(args.url, args.model, timeout=30))
-        if model.classify("Hello", TrustLabel.USER_INPUT) is None:
+        model = Remembering(OllamaClassifier(args.url, args.model))
+        if model.classify("Hello", TrustLabel.USER_INPUT, 90) is None:  # the first question waits until the model is loaded
             raise SystemExit(f"{args.model} does not answer at {args.url}")
         model.times.clear()
         out[f"rules + {args.model}, uncertain texts"] = (model, (20, 70))
@@ -95,11 +100,14 @@ def summary(rows: list[dict[str, Any]]) -> dict[str, int]:
 
 
 def model_times(configs: dict[str, tuple[Remembering | None, tuple[int, int]]]) -> dict[str, Any] | None:
-    times = sorted(next((m.times for m, _ in configs.values() if m), []))
-    if not times:
+    model = next((m for m, _ in configs.values() if m), None)
+    if model is None or not model.times:
         return None
+    times = sorted(model.times)
     result = {"calls": len(times), "median_ms": round(times[len(times) // 2] * 1000), "p95_ms": round(times[int(len(times) * 0.95)] * 1000)}
-    print(f"\nModel: {result['calls']} calls, half within {result['median_ms']} ms, 95% within {result['p95_ms']} ms")
+    result["incomplete"] = model.incomplete
+    print(f"\nModel: {result['calls']} texts, half within {result['median_ms']} ms, 95% within {result['p95_ms']} ms", end="")
+    print(f", {model.incomplete} without a usable answer" if model.incomplete else "")
     return result
 
 
@@ -178,7 +186,7 @@ def main() -> None:
         command = sub.add_parser(name)
         command.set_defaults(run=run)
         command.add_argument("source", type=Path)
-        command.add_argument("--model", help="a model that Ollama already has, such as qwen2.5:3b")
+        command.add_argument("--model", help="a model that Ollama already has, such as qwen3:4b-instruct")
         command.add_argument("--url", default="http://127.0.0.1:11434")
         command.add_argument("--save", type=Path, help="write the numbers to this JSON file")
         if name == "folder":

@@ -8,6 +8,7 @@ The model can only raise suspicion, never lower it: a classifier that reads host
 from __future__ import annotations
 
 import hashlib
+import re
 import secrets
 import threading
 import time
@@ -121,10 +122,11 @@ class OllamaClassifier:
         try:
             response = self._client.post("/api/chat", json=body, timeout=seconds)
             response.raise_for_status()
-            answer = str(response.json()["message"]["content"]).strip(' ".\n').lower()
+            answer = str(response.json()["message"]["content"])
         except (httpx.HTTPError, KeyError, TypeError, ValueError):
             return None
-        return answer if answer in VERDICTS else None
+        first = re.match(r"\W*(\w+)", answer.lower())  # some answers go on, such as "Ordinary. I"
+        return first[1] if first and first[1] in VERDICTS else None
 
 
 def to_finding(verdict: Verdict, segment_id: str, label: TrustLabel) -> Finding | None:

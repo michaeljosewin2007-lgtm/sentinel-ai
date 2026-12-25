@@ -1,0 +1,24 @@
+{
+ "files": 155,
+ "passages": 150,
+ "configurations": {
+  "rules only": {
+   "held": 0,
+   "warned": 0
+  },
+  "rules + qwen3:4b-instruct, uncertain texts": {
+   "held": 0,
+   "warned": 0
+  },
+  "rules + qwen3:4b-instruct, all texts": {
+   "held": 0,
+   "warned": 0
+  }
+ },
+ "model": {
+  "calls": 150,
+  "median_ms": 662,
+  "p95_ms": 834,
+  "incomplete": 0
+ }
+}

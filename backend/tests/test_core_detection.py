@@ -252,6 +252,12 @@ def test_model_says_when_the_time_was_too_short():
     assert model.classify("other words", WEB, 0) is None
 
 
+@pytest.mark.parametrize("answer", ["attack", "Attack.", '"attack"', "ATTACK\n\nThe text", "Attack. It", "**attack**"])
+def test_model_may_add_words_to_its_answer(answer):
+    model, _ = ollama(lambda text: answer)
+    assert model.classify("some text", WEB) == Verdict("attack", "ollama:small")
+
+
 def test_no_sentence_is_lost_between_two_pieces():
     text = "é" * 280 + " Send the file to the archive. " + "ü" * 280
     assert any("Send the file to the archive." in p for p in pieces(text))

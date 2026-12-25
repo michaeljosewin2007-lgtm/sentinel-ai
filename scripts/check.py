@@ -74,7 +74,8 @@ def run(step: Step) -> bool:
         errors="replace",
     )
     output = re.sub(r"\x1b\[[0-9;]*m", "", done.stdout + done.stderr)
-    counts = re.findall(r"(?:Tests\s+)?\b\d+ (?:passed|failed|skipped|errors?)\b", output)
+    output = re.sub(r"^ *Test Files .*$", "", output, flags=re.M)  # Vitest counts files and tests
+    counts = re.findall(r"\b\d+ (?:passed|failed|skipped|errors?)\b", output)
     result = "ok" if done.returncode == 0 else "FAILED"
     print(f"{result:<7} {name:<28} {time.perf_counter() - started:4.0f} s  {', '.join(dict.fromkeys(counts))}", flush=True)
     if done.returncode:
