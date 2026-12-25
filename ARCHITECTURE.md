@@ -33,7 +33,7 @@ Step 3 is the important one. Detection in step 2 can miss an attack. The rule in
 | [core/risk.py](backend/sentinel/core/risk.py) | Turns findings into a score, see [docs/RISK_SCORING.md](docs/RISK_SCORING.md) |
 | [core/policy.py](backend/sentinel/core/policy.py) | Policy language, evaluation and the built-in policies |
 | [core/tools.py](backend/sentinel/core/tools.py) | Checks for one tool call |
-| [core/output.py](backend/sentinel/core/output.py), [core/sensitive.py](backend/sentinel/core/sensitive.py), [core/links.py](backend/sentinel/core/links.py) | Finds and removes sensitive data, and addresses that carry data away |
+| [core/output.py](backend/sentinel/core/output.py), [core/sensitive.py](backend/sentinel/core/sensitive.py), [core/encodings.py](backend/sentinel/core/encodings.py), [core/links.py](backend/sentinel/core/links.py) | Finds and removes sensitive data, also when it is encoded, and addresses that carry data away |
 | [core/documents.py](backend/sentinel/core/documents.py) | File types, text extraction, passages |
 | [services/](backend/sentinel/services/) | Connects the core with the database: events, provenance, approvals, audit trail, settings |
 | [api/](backend/sentinel/api/) | Routes. `gateway.py` for applications, `dashboard.py` for people |
@@ -51,7 +51,7 @@ Nothing in `core` knows about HTTP or the database. It takes plain values and re
 3. **Layer A, patterns.** Known wording from published prompt injection research.
 4. **Layer B, context.** Reads clause by clause and looks for an action applied to a target ("disclose" + "hidden instructions"), who is addressed and whether it is an instruction, a question or a quotation.
 5. **Layer C, origin.** Weighs findings by where the text came from, and adds findings that only make sense with an origin, such as instructions inside a document.
-6. **Layer D, local model.** Optional and off by default. A model on this machine reads the text and can raise suspicion. It cannot lower it, because text that attacks a model could also talk the classifier into "harmless".
+6. **Layer D, local model.** Optional and off by default. A model on this machine reads the text in short pieces and answers one word: ordinary, unclear or attack. User messages and outside texts get different questions. The answer can only raise suspicion, because text that attacks a model could also talk the classifier into "ordinary". Without support from the rules it can cause a warning for a user's message and a review for anything else, but never a block. All texts of one request together get at most 10 seconds. If the model doesn't answer, the result of the other layers counts.
 7. **Score and policies.** All matching policies are collected and the strictest one wins.
 
 Neighbouring segments of the same trust tier are also checked across their boundary, so an instruction split over two segments is still found.
@@ -60,7 +60,7 @@ Neighbouring segments of the same trust tier are also checked across their bound
 
 The gateway checks that the agent is registered, the tool is registered, the agent has a grant, the arguments fit the definition, no argument holds a credential or manipulative text, the request came from someone with authority, and the call budget isn't used up. If any of these is missing the answer is no.
 
-Tools of high or critical sensitivity always need approval. So do tools with side effects when the model has read untrusted content. An approval is tied to a hash of agent, tool and arguments. It works once and expires.
+Tools of high or critical sensitivity always need approval. So do tools with side effects when the model has read untrusted content, or a text that got a warning when it was inspected. An approval is tied to a hash of agent, tool and arguments. It works once and expires.
 
 ## Policies
 
@@ -94,7 +94,7 @@ Settings and policies are cached for up to 2 seconds. Changes made through the s
 | Decision | Reason |
 |---|---|
 | Tool rules don't depend on detection | Detection misses attacks, see [TEST_REPORT.md](TEST_REPORT.md). A rule about origin does not have to recognise anything |
-| Rules first, model optional | Works offline, costs about a millisecond, and every finding can be explained |
+| Rules first, model optional | Works offline, takes milliseconds, and every finding can be explained |
 | The gateway doesn't call the model | Any provider works, and the gateway never holds provider keys |
 | The gateway doesn't run tools | It has no access that could be abused. The application runs a tool after a yes |
 | Harmless text is not stored | Prompts are often private. The fingerprint is enough to recognise repeated content |
@@ -105,4 +105,4 @@ Settings and policies are cached for up to 2 seconds. Changes made through the s
 
 - **A new detection rule:** add it to `patterns.py` or `context.py`, add attack and harmless examples to the lab, and run both. Harmless examples that look similar matter more than another attack.
 - **A new policy field:** add it to `FIELDS` in `policy.py` and set the fact where the decision is made. The dashboard picks it up from the schema route.
-- **Another classifier:** implement `classify(content, label)` from `classifier.py`. It has to keep the raise-only rule.
+- **Another classifier:** implement `classify(content, label, seconds)` from `classifier.py`. The engine takes care that it can only raise suspicion.

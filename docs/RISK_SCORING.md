@@ -22,6 +22,8 @@ The contribution of a finding is severity × confidence × weight, at most 0.97.
 
 **3. Combine.** In each category the strongest finding counts. It moves closer to 1 when independent layers agree, or when one layer finds several kinds of manipulation (*corroboration*). The strongest category counts in full. Every further category closes part of the remaining gap at a reduced rate (*damping*), because one sentence often triggers several categories. The result is the base value.
 
+If the [optional local model](INSTALLATION.md#optional-local-model) is on, its answer is one more finding: severity 0.85, confidence 0.7 for "attack" and 0.4 for "unclear". When the rules alone rate a text as low, the model can raise a user's message to medium at most and any other text to high, but not to critical.
+
 **4. Context.** Three circumstances raise an existing suspicion:
 
 | Circumstance | What the gateway looks at |
@@ -80,4 +82,4 @@ Change one value at a time. Run the testing lab before and after, and check docu
 
 - The severities, confidences and weights were set by hand and adjusted on small synthetic sets. They are not learned from real traffic.
 - A new wording that no rule knows scores 0. [TEST_REPORT.md](../TEST_REPORT.md) shows how often that happens.
-- The rules read English. Other languages mostly score 0 unless the optional model check is on.
+- The rules read English. Other languages mostly score 0 unless the optional local model is on.

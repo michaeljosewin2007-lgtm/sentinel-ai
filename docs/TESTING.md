@@ -79,13 +79,15 @@ It lists the passages that would be held, with the reason. Nothing is stored or 
 ]}
 ```
 
-Add `--model qwen2.5:3b` to compare with and without a local model.
+Add `--model qwen3:4b-instruct` to compare with and without a local model.
 
 **New texts** can be written by a local model:
 
 ```powershell
-.venv\Scripts\python scripts/make_test_texts.py my-texts.json --model qwen3:4b-instruct
+.venv\Scripts\python scripts/make_test_texts.py my-texts.json --model qwen2.5:3b
 ```
+
+Use a different model than the one that checks the texts later.
 
 ### Keep the measurement honest
 

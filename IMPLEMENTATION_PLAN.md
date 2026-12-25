@@ -37,5 +37,8 @@ Paths without a folder are inside `backend/sentinel/`.
 
 - **No more wording rules after the last measurement.** Rules corrected on four sets noticed 1 of 45 attacks in the fifth. More patterns would improve the known sets, not the next unknown one.
 - **Actions depend on context instead.** Because detection is weak on new wording, a tool that changes something needs approval as soon as the model has read outside content.
+- **A warning has consequences.** After a suspicious text, a tool that changes something waits for a person too.
+- **The local model can't block on its own.** Small models are wrong too often. It reads short pieces, because it overlooked most planted sentences in long texts.
+- **Addresses in answers are read the way a browser reads them.** The first version only knew the usual Markdown form, and 18 of 21 other ways to write a data-carrying address got through.
 - **Fingerprints of stored content are keyed.** A plain hash of a short message could have been confirmed by guessing.
 - **The SDK keeps reporting untrusted content** in long conversations. In the first version it dropped out after 200 entries.

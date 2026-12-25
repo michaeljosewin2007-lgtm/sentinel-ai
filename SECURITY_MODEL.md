@@ -9,6 +9,7 @@ What Sentinel AI enforces, what it only estimates, and what your application has
 - A tool that isn't granted to an agent is denied.
 - Documents, web pages and tool results can't authorize a tool.
 - Tools of high or critical sensitivity run only after a person approved the exact call.
+- After the model has read outside content, a tool with side effects needs a person's approval, unless an administrator switched policy SNT-209 off.
 - Content that came from an untrusted source keeps that origin through summaries and copies, if the application passes the parent segments along.
 - API keys can't reach policies, permissions, users or settings.
 

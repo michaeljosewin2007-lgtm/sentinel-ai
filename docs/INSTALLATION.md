@@ -2,7 +2,7 @@
 
 Two ways: [everything in containers](#containers), or [the gateway on your machine](#on-your-machine) with only the database in a container.
 
-You need Docker. For the second way also Python 3.12 or newer and Node.js 22.12 or newer. The gateway uses about 100 MB of memory, the database is limited to 256 MB.
+You need Docker. For the second way also Python 3.11 or 3.12 and Node.js 22.12 or newer. The gateway uses about 100 MB of memory, the database is limited to 256 MB.
 
 ## Containers
 
@@ -125,11 +125,13 @@ Passwords inside a database address have to be URL-encoded, for example `%40` fo
 
 ## Optional local model
 
-The rules work without any model. A local model finds more reworded attacks, but costs time and also raises more false alarms. [TEST_REPORT.md](../TEST_REPORT.md) has the numbers.
+The rules work without any model. A local model finds more reworded attacks, but every request has to wait for it, and it still misses many. [TEST_REPORT.md](../TEST_REPORT.md) has the numbers. They were measured with `qwen3:4b-instruct`. Another model needs a measurement of its own, see [Testing guide](TESTING.md#measure-on-your-own-texts).
 
-1. Install [Ollama](https://ollama.com) and load a model, for example `ollama pull qwen3:4b-instruct` (about 2 GB).
+1. Install [Ollama](https://ollama.com) and load the model with `ollama pull qwen3:4b-instruct` (about 2.5 GB). It runs well with 4 GB of graphics memory.
 2. Set `SENTINEL_CLASSIFIER=ollama` in `.env` and restart the gateway.
 3. Switch it on in the dashboard under Settings.
+
+The model reads messages, texts sent to `/inspect`, and passages when they are retrieved. Documents are checked with the rules when they are added. Ollama unloads a model after five idle minutes, and the next request waits until it is loaded again. Set `OLLAMA_KEEP_ALIVE` for Ollama to keep it longer.
 
 If the gateway runs in a container, also set `SENTINEL_OLLAMA_URL=http://host.docker.internal:11434` and `SENTINEL_OLLAMA_ALLOW_REMOTE=true`.
 

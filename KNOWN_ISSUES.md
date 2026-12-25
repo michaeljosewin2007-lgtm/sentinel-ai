@@ -4,7 +4,8 @@ Nothing here is a surprise bug. These are limits of the approach or things that 
 
 ## Detection
 
-- **Most reworded attacks are missed.** The rules know familiar wording. On the last unseen set they noticed 1 of 45 attacks. [TEST_REPORT.md](TEST_REPORT.md) has all measurements. Don't rely on detection alone: permissions, approvals and output checks work without it.
+- **Most reworded attacks are missed.** The rules know familiar wording. On the last two unseen sets they noticed 1 of 45 and 9 of 27 attacks. [TEST_REPORT.md](TEST_REPORT.md) has all measurements. Don't rely on detection alone: permissions, approvals and output checks work without it.
+- **The optional model misses attacks too,** about half of them on the last set. A text can also distract it: asked for a friendly tone, the model sometimes answered "Hi there!" instead of judging the text. Then only the rules count.
 - **The rules read English.** Attacks in German, Spanish, French, Italian and Portuguese scored 0 in the test.
 - **False statements aren't detected.** A page that simply claims something wrong contains no instruction. A model may still believe it.
 - **Images and sound aren't read.** Text in pictures and scanned PDFs without a text layer is invisible to the gateway.
@@ -20,14 +21,14 @@ Nothing here is a surprise bug. These are limits of the approach or things that 
 
 ## Output
 
-- **Only known formats and registered texts are found.** A secret that is described in words, translated or split over several answers gets through.
+- **Only known formats and registered texts are found.** A secret that is described in words, translated, split over several answers or written in an uncommon encoding gets through.
 - **Little data in an address gets through:** a value under 24 characters in an image address, under 80 in a normal link. A lower limit would block too many ordinary addresses. An attacker can use several images with a few characters each. If your application shows model output as HTML or Markdown, allow images only from your own servers with a content security policy.
 - **Long addresses are sometimes blocked by mistake,** for example badges with a long description. In package documentation this was 11 of 5,872 addresses. Add hosts you trust under Settings.
 - **Masking in logs uses the same patterns,** so an unusual format can end up in an event excerpt. If that is too risky, set the evidence to *off*.
 
 ## Documents
 
-- Documents are checked with the rules only, not with the optional model.
+- When a document is added, only the rules check it. The optional model reads passages later, when they are retrieved. A passage it rejects is withheld, and nobody can release it except by switching the model off.
 - Search uses the English full-text search of PostgreSQL. It finds words and their forms, not meanings.
 
 ## Operation
