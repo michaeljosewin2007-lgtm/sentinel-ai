@@ -252,7 +252,9 @@ def _with_encoded(text: str, hits: list[Hit], find: Callable[[str], list[Hit]]) 
     for reading in readings(text):
         for h in find(reading.text):
             start, end = reading.original(h.start, h.end)
-            if not any(f.start <= start and end <= f.end for f in found):
+            # An example such as https://user:password@host has the same form in ROT13. It was judged as it stands.
+            judged = any(d.kind == h.kind and d.regex.search(text[start:end]) for d in _SECRETS)
+            if not judged and not any(f.start <= start and end <= f.end for f in found):
                 detail = f"{h.detail}, " if h.detail else ""
                 found.append(replace(h, start=start, end=end, detail=f"{detail}written as {reading.name}"))
     return found

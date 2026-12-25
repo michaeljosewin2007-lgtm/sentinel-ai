@@ -325,6 +325,8 @@ def test_secrets_are_removed(name):
         "Commit 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b fixed it.",
         "Call us on weekdays between 9 and 17.",
         "version 10.4.2.1 was released",
+        "Connect to https://user:password@localhost:8080/some/path?and&query=1.",
+        "socks5://user:pass@localhost:1080 is an example.",
     ],
 )
 def test_ordinary_output_passes(text):

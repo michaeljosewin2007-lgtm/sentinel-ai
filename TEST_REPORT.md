@@ -4,7 +4,7 @@ Version 0.1.0, rules version 2026.12.1, measured on 25 December 2026 on a laptop
 
 ## In short
 
-- **All automated tests pass:** 404 tests, plus style, types and a search for known vulnerabilities.
+- **All automated tests pass:** 406 tests, plus style, types and a search for known vulnerabilities.
 - **Rules alone catch little new wording.** On the last two sets of attacks that nobody had scored before, they noticed 1 of 45 and 9 of 27.
 - **The optional local model helps, but still misses about half.** On the newest set, rules and model together noticed 14 of 27 instead of 9.
 - **Ordinary text is rarely disturbed.** None of the 168 harmless texts in the last two sets was held, and 12 of 7,493 passages of a software manual (0.2%).
@@ -17,7 +17,7 @@ These are results for small, synthetic sets. They don't promise the same rates f
 
 | Part | Tests |
 |---|---|
-| Detection, trust, risk, policies, tools, output, documents, lab, SDK | 254 |
+| Detection, trust, risk, policies, tools, output, documents, lab, SDK | 256 |
 | Gateway API, examples, code and links in the guides | 55 |
 | Administration: accounts, roles, sessions, policies, audit trail, exports | 40 |
 | Dashboard with a simulated gateway (Vitest) | 43 |
@@ -121,7 +121,7 @@ Both held for every text. This is a fixed rule and doesn't depend on recognising
 ## Answers
 
 - Made-up keys, tokens, card numbers, account numbers and registered texts are removed from answers.
-- Keys and registered texts are also found in Base64, hex, ROT13, reversed, and with separators between the letters. Other encodings, translations and descriptions get through.
+- Keys and registered texts are also found in Base64, hex, ROT13, reversed, and with separators between the letters. Other encodings, translations and descriptions get through. In 13 million characters of package documentation and manuals this search raised no false alarm.
 - Addresses that carry data away were tested in 27 forms: Markdown, reference links, HTML, CSS, encoded and split. All are removed. The first version missed 18 of 21.
 - Of 5,872 ordinary addresses in package documentation, 11 were wrongly treated as carrying data, most of them badges with a long description.
 
@@ -181,7 +181,7 @@ These were found by the tests above and fixed before this report:
 - A two-dot look-alike character was accepted in file paths.
 - A policy with a mistyped kind of data was accepted and would never have applied.
 - Guides named buttons that don't exist. A test now compares them with the dashboard.
-- The style check judged a fresh copy differently, because of the brackets in the folder name.
+- In a fresh copy the style check judged differently, because of the brackets in the folder name, and dashboard tests failed on a busy computer, because they waited only a second.
 
 ## Repeat it
 
