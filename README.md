@@ -48,7 +48,7 @@ docker compose --profile app up -d --build --wait
 docker compose --profile app run --rm gateway python -m sentinel.cli create-user admin
 ```
 
-Open http://127.0.0.1:8100 and sign in. The [demo walkthrough](docs/DEMO.md) shows everything in ten minutes. To run it without containers, see [Installation](docs/INSTALLATION.md#on-your-machine). That way was tested from start to finish, the image only [in parts](KNOWN_ISSUES.md#operation).
+Open http://127.0.0.1:8100 and sign in. The [demo walkthrough](docs/DEMO.md) shows everything in ten minutes. To run it without containers, see [Installation](docs/INSTALLATION.md#on-your-machine). Both ways were tested from start to finish.
 
 ## Use it in your application
 

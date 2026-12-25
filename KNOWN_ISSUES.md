@@ -37,7 +37,7 @@ Nothing here is a surprise bug. These are limits of the approach or things that 
 - **Behind a proxy,** the address of the proxy has to be set, or all visitors share one sign-in limit. See [Installation](docs/INSTALLATION.md#production).
 - **The audit trail** shows if an entry was changed or removed in the middle. If someone with the owner password of the database deletes the newest entries, the trail alone can't show it. Export it regularly.
 - **No single sign-on, no second factor.** Accounts have a name and a password. Keep the dashboard in an internal network.
-- **Container image:** the Node.js stage that builds the dashboard hasn't been run in Docker. The same commands with the same files gave exactly the tested dashboard outside Docker. The base images haven't been scanned for vulnerabilities.
+- **Container image:** the base images haven't been scanned for vulnerabilities. The optional local model wasn't tested from inside the container.
 
 ## Tests
 

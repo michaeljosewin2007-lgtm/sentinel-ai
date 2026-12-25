@@ -4,7 +4,7 @@ Version 0.1.0, rules version 2026.12.1, measured on 25 December 2026 on a laptop
 
 ## In short
 
-- **All automated tests pass:** 406 tests, plus style, types and a search for known vulnerabilities.
+- **All automated tests pass:** 407 tests, plus style, types and a search for known vulnerabilities.
 - **Rules alone catch little new wording.** On the last two sets of attacks that nobody had scored before, they noticed 1 of 45 and 9 of 27.
 - **The optional local model helps, but still misses about half.** On the newest set, rules and model together noticed 14 of 27 instead of 9.
 - **Ordinary text is rarely disturbed.** None of the 168 harmless texts in the last two sets was held, and 12 of 7,493 passages of a software manual (0.2%).
@@ -18,7 +18,7 @@ These are results for small, synthetic sets. They don't promise the same rates f
 | Part | Tests |
 |---|---|
 | Detection, trust, risk, policies, tools, output, documents, lab, SDK | 256 |
-| Gateway API, examples, code and links in the guides | 55 |
+| Gateway API, examples, code and links in the guides | 56 |
 | Administration: accounts, roles, sessions, policies, audit trail, exports | 40 |
 | Dashboard with a simulated gateway (Vitest) | 43 |
 | Dashboard in a real browser with a real gateway (Playwright) | 12 |
@@ -158,7 +158,7 @@ Client, gateway and database shared the laptop, and other programs were using ha
 
 - **Packages:** `pip-audit` and `npm audit` reported no known vulnerability on the day of the test. Python packages are locked with checksums.
 - **Hostile input:** texts of 190,000 characters built to slow down the checks take less than a second. Zip bombs, broken files and files with a wrong extension are refused. PDF and Word files are read in a separate process with a time limit.
-- **Container:** started from nothing with a new database. It runs as an ordinary user, without extra rights, with a read-only file system and about 100 MB of memory. The dashboard in that test was built outside the container, from the same files with the same commands. The base images weren't scanned.
+- **Container:** built completely from a fresh copy with the command from the README, and started with a new database. All 12 browser tests, the chatbot and the document example passed against it. It runs as an ordinary user, without extra rights, with a read-only file system and about 100 MB of memory. Data and API keys survived a restart. The base images weren't scanned.
 - **Database rights:** the account of the gateway can't change or delete audit entries. A test tries it.
 
 ## What these numbers don't tell you
@@ -181,6 +181,8 @@ These were found by the tests above and fixed before this report:
 - A two-dot look-alike character was accepted in file paths.
 - A policy with a mistyped kind of data was accepted and would never have applied.
 - Guides named buttons that don't exist. A test now compares them with the dashboard.
+- In the container the demo registration failed and lost the new key, because it couldn't write a file there.
+- Revoked keys and other inactive rows were too pale to read. The tests had no such rows before.
 - In a fresh copy the style check judged differently, because of the brackets in the folder name, and dashboard tests failed on a busy computer, because they waited only a second.
 
 ## Repeat it
