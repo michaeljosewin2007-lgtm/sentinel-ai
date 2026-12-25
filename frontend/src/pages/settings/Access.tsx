@@ -128,7 +128,7 @@ function Keys({ keys }: { keys: ApiKey[] }) {
           {keys.map((k) => {
             const state = keyState(k);
             return (
-              <tr key={k.id} className={state ? "opacity-60" : ""}>
+              <tr key={k.id} className={state ? "bg-plane" : ""}>
                 <td>
                   {k.name}
                   <span className="block font-mono text-xs text-ink-3">{k.prefix}…</span>

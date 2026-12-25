@@ -78,7 +78,7 @@ export default function People() {
             </thead>
             <tbody>
               {rows.map((u) => (
-                <tr key={u.id} className={u.disabled ? "opacity-60" : ""}>
+                <tr key={u.id} className={u.disabled ? "bg-plane" : ""}>
                   <td>
                     {u.username}
                     {u.username === me.username && <span className="text-ink-3"> (you)</span>}

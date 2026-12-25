@@ -137,6 +137,31 @@ def traffic(app, key: str, rng: random.Random) -> None:
     call("/documents/retrieve", {"query": "How many days of paid leave do I get?"})
 
 
+def inactive_entries() -> None:
+    """One switched-off entry of every kind, because those rows look different."""
+    from sqlalchemy import select
+
+    from sentinel.db import session_factory
+    from sentinel.models import Agent, Application, PolicyRow, Tool, User
+    from sentinel.security import hash_password
+
+    with session_factory()() as db:
+        application = db.scalars(select(Application).limit(1)).one()
+        rule = db.scalars(select(PolicyRow).where(PolicyRow.locked.is_(False)).limit(1)).one()
+        copied = {name: getattr(rule, name) for name in ("kind", "scopes", "effect", "conditions")}
+        db.add_all(
+            [
+                User(username="former-test", password_hash=hash_password(secrets.token_urlsafe(14)), role="viewer", disabled=True),
+                Agent(application_id=application.id, name="retired-agent", enabled=False),
+                Tool(
+                    name="retired_tool", description="No longer used", sensitivity="LOW", side_effects=False, enabled=False, parameters=[]
+                ),
+                PolicyRow(id="old-rule", name="Retired rule", enabled=False, updated_by="cli", **copied),
+            ]
+        )
+        db.commit()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=8111)
@@ -179,7 +204,8 @@ def main() -> None:
         for role, account in accounts.items():
             db.add(User(username=account["username"], password_hash=hash_password(account["password"]), role=role))
         db.commit()
-        key = register(db)
+        register(db)
+        key = register(db)  # the first key is revoked by this
     secrets_file = ROOT / ".secrets" / f"e2e-{port}.json"
     secrets_file.parent.mkdir(exist_ok=True)
     secrets_file.write_text(json.dumps({"url": f"http://127.0.0.1:{port}", "api_key": key, "accounts": accounts}), encoding="utf-8")
@@ -187,6 +213,7 @@ def main() -> None:
     app = create_app()
     if not args.empty:
         traffic(app, key, random.Random(7))  # noqa: S311 - test data, not security
+        inactive_entries()
     with create_engine(owner.set(database=database)).begin() as c:
         c.execute(
             text(

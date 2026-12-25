@@ -414,7 +414,7 @@ function List({ rows, onSelect }: { rows: Policy[]; onSelect: (p: Policy) => voi
       </thead>
       <tbody>
         {rows.map((p) => (
-          <tr key={p.id} className={`hover:bg-raised/60 ${p.enabled ? "" : "opacity-60"}`}>
+          <tr key={p.id} className={`hover:bg-raised/60 ${p.enabled ? "" : "bg-plane"}`}>
             <td className="font-mono text-xs leading-5 whitespace-nowrap text-ink-3">{p.id}</td>
             <td className="min-w-64">
               <button type="button" className="text-left text-accent underline-offset-2 hover:underline" onClick={() => onSelect(p)}>

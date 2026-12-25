@@ -233,7 +233,7 @@ function Matrix({ registry }: { registry: Registry }) {
           </thead>
           <tbody>
             {registry.agents.map((agent) => (
-              <tr key={agent.id} className={agent.enabled ? "" : "opacity-60"}>
+              <tr key={agent.id} className={agent.enabled ? "" : "bg-plane"}>
                 <th scope="row" className="!text-sm !text-ink">
                   {agent.name}
                   <span className="block text-xs font-normal text-ink-3">
@@ -519,7 +519,7 @@ function ToolList({ tools }: { tools: Tool[] }) {
           </thead>
           <tbody>
             {tools.map((t) => (
-              <tr key={t.id} className={t.enabled ? "" : "opacity-60"}>
+              <tr key={t.id} className={t.enabled ? "" : "bg-plane"}>
                 <td className="min-w-52">
                   <span className="font-mono text-[0.8rem]">{t.name}</span>
                   {!t.enabled && <span className="text-ink-3"> (disabled)</span>}
