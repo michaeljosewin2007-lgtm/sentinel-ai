@@ -21,3 +21,4 @@ frontend/playwright-report/
 *.log
 .DS_Store
 Thumbs.db
+build/
