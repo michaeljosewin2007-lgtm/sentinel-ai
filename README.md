@@ -100,3 +100,7 @@ Python, FastAPI, Pydantic, SQLAlchemy and PostgreSQL. React, TypeScript, Vite, T
 ## Responsible use
 
 Only made-up attacks and secrets were used in the tests. Test your own applications with synthetic data too, and never against services that belong to others.
+
+## Licence
+
+[MIT](LICENSE). Built with AI assistance (Claude Code).

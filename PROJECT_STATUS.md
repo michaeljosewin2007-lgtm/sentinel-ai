@@ -38,7 +38,6 @@ Updated 25 December 2026, version 0.1.0. Read this first when you continue the w
 2. Register your application, its agents and its tools, and call the gateway from your code: [SDK](docs/SDK.md).
 3. Measure on your own texts before you rely on it: [Testing guide](docs/TESTING.md#measure-on-your-own-texts).
 4. Before real use: HTTPS, a proxy, backups and the other points under [Production](docs/INSTALLATION.md#production).
-5. Decide on a licence. There is none yet, so nobody else may use the code.
 
 ## How to continue
 
@@ -70,4 +69,4 @@ Found at the start, on 24 December 2026. The folder was empty.
 | Local models | Ollama with `qwen3:4b-instruct`, `qwen2.5:3b` and `nomic-embed-text` |
 | Limits | Other projects run on the same machine, so tests run at most three at a time and models are loaded only briefly |
 
-Outside this folder the project has one Docker container (`sentinel-ai-db-1`) with its volume (`sentinel-ai_sentinel-db`). Nothing was pushed or published.
+Outside this folder the project has one Docker container (`sentinel-ai-db-1`) with its volume (`sentinel-ai_sentinel-db`). The code is on GitHub under the MIT licence.
