@@ -25,15 +25,16 @@ class _Context:
     def __init__(self, agent: str) -> None:
         self.agent = agent
         self.segment_ids: list[str] = []
-        self._outside: list[str] = []
+        self._keep: list[str] = []  # from outside, or suspicious
 
-    def _add(self, ids: Iterable[str], outside: Iterable[str] = ()) -> None:
+    def _add(self, ids: Iterable[str], keep: Iterable[str] = ()) -> None:
         self.segment_ids += [i for i in ids if i not in self.segment_ids]
-        self._outside += [i for i in outside if i not in self._outside]
+        self._keep += [i for i in keep if i not in self._keep]
 
     def _inspected(self, result: Inspection) -> Inspection:
         rows = result.raw["segments"]
-        self._add(result.segment_ids, [s["segment_id"] for s in rows if s["effective_label"] in OUTSIDE or s.get("tainted_by")])
+        keep = [s for s in rows if s["effective_label"] in OUTSIDE or s.get("tainted_by") or s.get("decision", "ALLOW") != "ALLOW"]
+        self._add(result.segment_ids, [s["segment_id"] for s in keep])
         return result
 
     def _retrieved(self, result: Retrieval) -> Retrieval:
@@ -42,8 +43,8 @@ class _Context:
 
     @property
     def _context(self) -> list[str]:
-        """What to report. In a long conversation the newest segments, but always with the ones from outside: the model has read them."""
-        kept = self._outside[-LIMIT // 2 :]
+        """What to report. In a long conversation the newest segments, but always with those from outside and the suspicious ones."""
+        kept = self._keep[-LIMIT // 2 :]
         return kept + [i for i in self.segment_ids if i not in kept][len(kept) - LIMIT :]
 
 

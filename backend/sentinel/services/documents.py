@@ -21,7 +21,7 @@ from ..errors import ApiError
 from ..models import Document, DocumentChunk, SegmentRow, new_id
 from ..security import AppCaller
 from .gateway import EventData, evidence_of, policy_refs, reasons_of, record_event, store_segments
-from .runtime import runtime
+from .runtime import active_classifier, runtime
 from .safe import clean_text, safe_json
 
 _STATUS = {
@@ -200,7 +200,9 @@ def retrieve(db: Session, caller: AppCaller, query: str, limit: int, document_id
     findings: list = []
     decision, score, level, applied, confidence = Decision.ALLOW, 0, "LOW", [], "LOW"
     if segments:
-        verdict = evaluate_inspection(segments, RequestContext(caller.name, caller.environment), state.policies, state.risk)
+        ctx = RequestContext(caller.name, caller.environment)
+        model, band = active_classifier(state), state.settings.classifier_band
+        verdict = evaluate_inspection(segments, ctx, state.policies, state.risk, model, band)
         top = verdict.inspection.top
         decision, score, level, applied, confidence = (
             verdict.decision,

@@ -9,6 +9,7 @@ import httpx
 import pytest
 from conftest import Client
 from fastapi.testclient import TestClient
+
 from sentinel.db import session_factory
 from sentinel.demo import TOOLS, register
 from sentinel_sdk import AsyncSentinel, Sentinel

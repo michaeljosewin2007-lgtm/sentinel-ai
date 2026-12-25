@@ -10,8 +10,9 @@ from uuid import uuid4
 
 import httpx
 import pytest
-import sentinel_sdk
 from conftest import Client
+
+import sentinel_sdk
 from sentinel.core.policy import DEFAULT_POLICIES, FIELDS, Kind, Policy, Scope, validate_policy
 from sentinel.core.types import Decision
 from sentinel.db import session_factory

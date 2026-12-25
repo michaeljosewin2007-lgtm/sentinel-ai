@@ -18,9 +18,10 @@ import sys
 from pathlib import Path
 
 import uvicorn
-from sentinel.cli import _env, migrate
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
+
+from sentinel.cli import _env, migrate
 
 ROOT = Path(__file__).resolve().parents[1]
 

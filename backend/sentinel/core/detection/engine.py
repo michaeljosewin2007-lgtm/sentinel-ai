@@ -11,7 +11,7 @@ from ..risk import RiskAssessment, RiskConfig, assess
 from ..trust import PROFILES, Authority, Segment
 from ..types import Finding, Layer, RequestContext
 from . import context, patterns, trust_aware
-from .classifier import Classifier, to_finding
+from .classifier import TIME_LIMIT, Classifier, ceiling, to_finding
 
 _JOIN = 160
 
@@ -83,13 +83,14 @@ def inspect_segments(
         used = None
         if classifier and PROFILES[segment.effective].authority is not Authority.INSTRUCT and ambiguous[0] <= risk.score <= ambiguous[1]:
             t0 = time.perf_counter()
-            verdict = classifier.classify(segment.content, segment.effective)
+            left = TIME_LIMIT - out.layer_ms["classifier"] / 1000
+            verdict = classifier.classify(segment.content, segment.effective, left) if left > 0 else None
             out.layer_ms["classifier"] += (time.perf_counter() - t0) * 1000
-            used = f"{classifier.name}: {verdict.verdict}" if verdict else f"{classifier.name}: unavailable"
-            extra = to_finding(verdict, segment.id) if verdict else None
-            if extra:
+            answer = f"{verdict.verdict}{'' if verdict.complete else ', but read only the beginning'}" if verdict else "no answer"
+            used = f"{classifier.name}: {answer}"
+            if verdict and (extra := to_finding(verdict, segment.id, segment.effective)):
                 findings = sorted([*findings, *trust_aware.weigh(segment, [extra])], key=lambda f: f.contribution, reverse=True)
-                risk = assess(findings, segment.effective, ctx, cfg)
+                risk = assess(findings, segment.effective, ctx, cfg, ceiling(risk.level, segment.effective, cfg))
         out.segments.append(SegmentResult(segment, findings, risk, used, len(segment.content) > MAX_CHARS))
     return out
 

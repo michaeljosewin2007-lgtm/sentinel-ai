@@ -35,7 +35,7 @@ class Settings(BaseSettings):
 
     classifier: Literal["none", "ollama"] = "none"
     ollama_url: str = "http://127.0.0.1:11434"
-    ollama_model: str = "qwen2.5:3b"
+    ollama_model: str = "qwen3:4b-instruct"
     ollama_allow_remote: bool = False
 
     static_dir: Path | None = ROOT / "frontend" / "dist"

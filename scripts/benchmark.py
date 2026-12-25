@@ -20,9 +20,10 @@ from typing import Any
 
 import httpx
 import psutil
-from sentinel.cli import _env
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
+
+from sentinel.cli import _env
 
 ROOT = Path(__file__).resolve().parents[1]
 PORT = 8113

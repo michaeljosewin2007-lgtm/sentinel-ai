@@ -50,8 +50,8 @@ class RuntimeSettings(BaseModel):
     allowed_link_hosts: list[Host] = Field(default_factory=list, max_length=200)
     approval_minutes: int = Field(30, ge=1, le=1440)
     classifier_enabled: bool = False
-    #: "uncertain" asks the model only when the rules are unsure. "all" also checks content the rules found harmless: slower, but finds paraphrases.
-    classifier_scope: Literal["uncertain", "all"] = "uncertain"
+    #: "uncertain" asks only about texts the rules are unsure about. That is quicker, but reworded attacks mostly get no points from the rules.
+    classifier_scope: Literal["all", "uncertain"] = "all"
 
     @property
     def classifier_band(self) -> tuple[int, int]:

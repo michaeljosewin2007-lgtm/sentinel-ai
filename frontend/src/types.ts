@@ -391,7 +391,7 @@ export interface RuntimeSettings {
   allowed_link_hosts: string[];
   approval_minutes: number;
   classifier_enabled: boolean;
-  classifier_scope: "uncertain" | "all";
+  classifier_scope: "all" | "uncertain";
 }
 export interface SettingsOut {
   settings: RuntimeSettings;

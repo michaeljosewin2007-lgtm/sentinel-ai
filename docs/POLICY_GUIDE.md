@@ -35,6 +35,7 @@ Guardrails are locked. Nobody can change them in the dashboard, not even an admi
 | SNT-209 | Actions influenced by untrusted content need approval | Review | editable |
 | SNT-210 | Actions nobody asked for need approval | Review | editable |
 | SNT-211 | Manipulation inside tool arguments needs review | Review | editable |
+| SNT-212 | Actions after a suspicious text need approval | Review | editable |
 | **Output** | | | |
 | SNT-301 | Secrets never leave in output | Block | locked |
 | SNT-302 | Protected information never leaves in output | Block | locked |
@@ -49,6 +50,8 @@ Guardrails are locked. Nobody can change them in the dashboard, not even an admi
 | SNT-903 | The audit trail is append-only | always | locked |
 
 **Think twice before you switch off SNT-209.** Detection misses many reworded attacks. This policy doesn't need detection: once the model has read outside content, a tool that changes something has to wait for a person.
+
+SNT-212 gives warnings a consequence. If a message or text got a warning and the model has read it, a tool that changes something waits for a person too. This also happens after a false alarm, for the rest of that conversation. A new session starts without it.
 
 ## Add a policy
 
@@ -100,7 +103,8 @@ Combine conditions with `all`, `any` and `not`, up to five levels deep:
 | `agent_known`, `tool_known`, `permission_granted`, `arguments_valid` | tools | Results of the checks |
 | `secret_in_arguments`, `injection_level` | tools | What was found inside the arguments |
 | `tool_sensitivity`, `side_effects`, `needs_approval`, `approved` | tools | Properties of the tool, and whether a person approved the call |
-| `origin_label`, `context_tainted` | tools | Who asked for the call, and whether the model had read untrusted content |
+| `origin_label` | tools | Who asked for the call |
+| `context_tainted`, `context_flagged` | tools | Whether the model had read untrusted content, or a text that got a warning or more |
 | `rate_exceeded` | tools | Call budget used up |
 | `leak_kinds` | output | Kinds of sensitive data found |
 | `active_content`, `source_type` | documents | Macros or scripts, and the file format |

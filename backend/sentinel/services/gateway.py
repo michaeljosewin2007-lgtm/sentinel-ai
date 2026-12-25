@@ -269,7 +269,7 @@ def inspect(db: Session, caller: AppCaller, body: api.InspectIn) -> api.InspectO
     results = verdict.inspection.segments
     findings = sorted((f for r in results for f in r.findings), key=lambda f: f.contribution, reverse=True)
     top = verdict.inspection.top
-    model_check = next((r.classifier for r in results if r.classifier), None)
+    model_check = max((r for r in results if r.classifier), key=lambda r: r.risk.score, default=None)
     latency = (time.perf_counter() - started) * 1000
     base = {
         "request_id": request_id,
@@ -288,7 +288,7 @@ def inspect(db: Session, caller: AppCaller, body: api.InspectIn) -> api.InspectO
     out = api.InspectOut(
         **base,
         explanation=top.risk.explanation,
-        model_check=model_check,
+        model_check=model_check.classifier if model_check else None,
         risk_factors=[api.RiskFactor(name=f.name, level=f.level, points=f.points, explanation=f.explanation) for f in top.risk.factors],
         segments=[
             api.SegmentOut(
@@ -326,7 +326,7 @@ def inspect(db: Session, caller: AppCaller, body: api.InspectIn) -> api.InspectO
             {
                 "segments": len(segments),
                 "label_adjustments": adjusted,
-                "model_check": model_check,
+                "model_check": out.model_check,
                 "explanation": top.risk.explanation,
                 "layers_ms": {k: round(v, 1) for k, v in verdict.inspection.layer_ms.items()},
             },
@@ -369,6 +369,7 @@ def authorize(db: Session, caller: AppCaller, body: api.AuthorizeIn) -> api.Auth
     # The least trusted of the claimed label and the recorded labels wins.
     origin = least_trusted([declared, *(TrustLabel(r.effective_label) for r in origin_rows)]) or declared
     taint = {TrustLabel(x) for r in [*origin_rows, *context_rows] for x in [r.effective_label, *r.taint]}
+    flagged = any(r.decision != Decision.ALLOW for r in [*origin_rows, *context_rows])
 
     exceeded = bool(limits and limits.max_calls_per_minute and grant and limiter.hit(f"grant:{grant.id}", limits.max_calls_per_minute))
     digest = keyed_hash(arguments_hash(body.agent, body.tool, body.arguments), "arguments")
@@ -389,6 +390,7 @@ def authorize(db: Session, caller: AppCaller, body: api.AuthorizeIn) -> api.Auth
                 body.arguments,
                 origin,
                 frozenset(taint),
+                flagged,
                 approved,
                 exceeded,
                 caller.name,

@@ -320,7 +320,7 @@ function RunForm({ catalogue, onDone }: { catalogue: Catalogue; onDone: (run: La
         </div>
       </fieldset>
       {catalogue.classifier_available && (
-        <Checkbox checked={model} onChange={setModel} label="Ask the local model as well" hint="Takes a few seconds per case. It has to be switched on in the settings." />
+        <Checkbox checked={model} onChange={setModel} label="Ask the local model as well" hint="Adds about half a second per case. It has to be switched on in the settings." />
       )}
       <Problem error={run.error} />
       <Button type="submit" variant="primary" className="w-full" busy={run.isPending} disabled={!matching.length || !can("analyst")}>

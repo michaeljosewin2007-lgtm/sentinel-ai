@@ -92,6 +92,7 @@ class ToolCall:
     arguments: Mapping[str, Any]
     origin: TrustLabel
     context_taint: frozenset[TrustLabel] = frozenset()
+    context_flagged: bool = False  # something the model had read was suspicious when it was inspected
     approved: bool = False
     rate_exceeded: bool = False
     application: str = ""
@@ -353,6 +354,15 @@ def evaluate_call(call: ToolCall, policies: Sequence[Policy], cfg: RiskConfig | 
         "T-TAINT",
         0.35 if side_effects else 0.1,
     )
+    check(
+        "suspicion",
+        not call.context_flagged,
+        "Something the model had read was suspicious when it was inspected"
+        if call.context_flagged
+        else "Nothing the model had read was suspicious",
+        "T-FLAGGED",
+        0.35 if side_effects else 0.1,
+    )
     check("budget", not call.rate_exceeded, "Call budget exceeded" if call.rate_exceeded else "Within call budget", "T-RATE", 0.5)
 
     needs_approval = bool(tool and tool.needs_approval)
@@ -387,6 +397,7 @@ def evaluate_call(call: ToolCall, policies: Sequence[Policy], cfg: RiskConfig | 
         "approved": call.approved,
         "origin_label": str(call.origin),
         "context_tainted": tainted,
+        "context_flagged": call.context_flagged,
         "rate_exceeded": call.rate_exceeded,
         "risk_level": str(level),
         "categories": sorted({str(f.category) for f in findings}),
@@ -400,7 +411,7 @@ def evaluate_call(call: ToolCall, policies: Sequence[Policy], cfg: RiskConfig | 
         else Decision.REQUIRE_REVIEW
         if needs_approval and not call.approved
         else Decision.ALLOW_WITH_WARNING
-        if tainted
+        if tainted or call.context_flagged
         else Decision.ALLOW
     )
     outcome = evaluate(Scope.TOOL, facts, policies, baseline)

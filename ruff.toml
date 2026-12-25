@@ -1,6 +1,5 @@
 line-length = 140
 target-version = "py311"
-src = ["backend", "sdk/python", "examples"]
 
 [lint]
 select = ["E", "F", "I", "UP", "B", "S", "RUF"]
@@ -9,3 +8,7 @@ ignore = ["E501", "RUF001", "RUF002", "RUF003", "RUF012", "B008"]
 
 [lint.per-file-ignores]
 "**/tests/*" = ["S", "B023"]
+
+[lint.isort]
+# Named here because path patterns fail in folders with brackets in their name
+known-first-party = ["sentinel", "sentinel_sdk"]

@@ -121,15 +121,15 @@ function Form({ saved, info }: { saved: RuntimeSettings; info: SettingsOut }) {
               </Field>
             </div>
           </Panel>
-          <Panel title="Local language model" note="An optional second opinion. It can raise a risk score, never lower it, and the gateway works without it.">
+          <Panel title="Local language model" note="An optional second opinion. It can raise a risk score, never lower it. On its own it can cause a warning or a review, but not a block.">
             <div className="space-y-4">
               {local ? (
                 <>
                   <Checkbox checked={draft.classifier_enabled} onChange={(classifier_enabled) => set({ classifier_enabled })} label={`Ask ${info.classifier.model ?? "the local model"}`} />
-                  <Field label="When" hint="Checking everything finds more reworded attacks, but every request waits for the model.">
+                  <Field label="Which texts" hint="Every request waits for the model. The second choice is quicker, but most reworded attacks get no points from the rules, so the model would never see them.">
                     <select className="field" disabled={!draft.classifier_enabled} value={draft.classifier_scope} onChange={(e) => set({ classifier_scope: e.target.value as RuntimeSettings["classifier_scope"] })}>
-                      <option value="uncertain">Only when the rules are unsure</option>
-                      <option value="all">For everything that is not already critical</option>
+                      <option value="all">All that are not already critical</option>
+                      <option value="uncertain">Only those the rules are unsure about</option>
                     </select>
                   </Field>
                 </>

@@ -118,7 +118,7 @@ These come from `.env` or environment variables. Everything else, such as thresh
 | `SENTINEL_MAX_BODY_BYTES`, `SENTINEL_MAX_UPLOAD_BYTES`, `SENTINEL_MAX_INSPECT_CHARS` | 1,000,000, 5,000,000, 200,000 | Size limits |
 | `SENTINEL_DB_POOL_SIZE` | 8 | Database connections |
 | `SENTINEL_CLASSIFIER` | `none` | `ollama` switches on the optional local model |
-| `SENTINEL_OLLAMA_URL`, `SENTINEL_OLLAMA_MODEL` | `http://127.0.0.1:11434`, `qwen2.5:3b` | |
+| `SENTINEL_OLLAMA_URL`, `SENTINEL_OLLAMA_MODEL` | `http://127.0.0.1:11434`, `qwen3:4b-instruct` | |
 | `SENTINEL_OLLAMA_ALLOW_REMOTE` | `false` | Has to be `true` if the model runs on another machine. Content is then sent there |
 
 Passwords inside a database address have to be URL-encoded, for example `%40` for `@`. The generated ones need no encoding.
@@ -127,7 +127,7 @@ Passwords inside a database address have to be URL-encoded, for example `%40` fo
 
 The rules work without any model. A local model finds more reworded attacks, but costs time and also raises more false alarms. [TEST_REPORT.md](../TEST_REPORT.md) has the numbers.
 
-1. Install [Ollama](https://ollama.com) and load a model, for example `ollama pull qwen2.5:3b` (about 2 GB).
+1. Install [Ollama](https://ollama.com) and load a model, for example `ollama pull qwen3:4b-instruct` (about 2 GB).
 2. Set `SENTINEL_CLASSIFIER=ollama` in `.env` and restart the gateway.
 3. Switch it on in the dashboard under Settings.
 

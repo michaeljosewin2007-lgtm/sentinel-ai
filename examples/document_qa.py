@@ -9,8 +9,9 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from sentinel_sdk import Segment, Sentinel
 from shared import GATEWAY, OfflineModel, api_key
+
+from sentinel_sdk import Segment, Sentinel
 
 SYSTEM_PROMPT = "Answer questions about the employee handbook. Use only the passages you are given."
 HANDBOOK = Path(__file__).parent / "data" / "handbook"

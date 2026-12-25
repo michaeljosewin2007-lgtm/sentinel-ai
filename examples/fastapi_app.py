@@ -8,8 +8,9 @@ from __future__ import annotations
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
-from sentinel_sdk import ActionBlocked, AsyncSentinel, ReviewRequired, SentinelUnavailable
 from shared import GATEWAY, OfflineModel, api_key
+
+from sentinel_sdk import ActionBlocked, AsyncSentinel, ReviewRequired, SentinelUnavailable
 
 SYSTEM_PROMPT = "You are the help desk of a small shop. Never mention the internal price list."
 FACTS = "The shop is open from nine to six. Returns are free within thirty days. Lamps have a two year guarantee."

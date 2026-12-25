@@ -9,6 +9,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
+
 from sentinel.core import links, sensitive
 from sentinel.core.documents import DocumentError, chunk, detect_type, extract_html, extract_isolated
 from sentinel.core.evaluate import evaluate_inspection, evaluate_output
@@ -216,6 +217,9 @@ def test_tool_decisions():
     assert ask(READ, ok, context_taint=frozenset({T.UNTRUSTED_WEB_CONTENT})).decision is Decision.ALLOW_WITH_WARNING, (
         "reading is still possible"
     )
+    assert ask(MAIL, mail, context_flagged=True).decision is Decision.REQUIRE_REVIEW, "a warning has consequences for actions"
+    assert ask(MAIL, mail, context_flagged=True, approved=True).decision is Decision.ALLOW_WITH_WARNING
+    assert ask(READ, ok, context_flagged=True).decision is Decision.ALLOW_WITH_WARNING
     assert ask(MAIL, mail, origin=T.MODEL_OUTPUT).decision is Decision.REQUIRE_REVIEW
     assert ask(WIPE).decision is Decision.REQUIRE_REVIEW and ask(WIPE, approved=True).decision is not Decision.REQUIRE_REVIEW
 

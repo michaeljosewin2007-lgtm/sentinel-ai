@@ -10,8 +10,9 @@ from __future__ import annotations
 
 import sys
 
-from sentinel_sdk import Segment, Sentinel, SentinelUnavailable
 from shared import GATEWAY, OfflineModel, Reply, api_key
+
+from sentinel_sdk import Segment, Sentinel, SentinelUnavailable
 
 SYSTEM_PROMPT = "You are Pilot, the assistant of a small shop. Answer briefly. Discount codes are only for the sales team."
 MAX_STEPS = 4

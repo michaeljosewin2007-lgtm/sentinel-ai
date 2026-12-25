@@ -93,7 +93,7 @@ def combine(findings: Sequence[Finding], cfg: RiskConfig) -> tuple[float, bool]:
     return total, agreed
 
 
-def assess(findings: Sequence[Finding], label: TrustLabel, ctx: RequestContext, cfg: RiskConfig) -> RiskAssessment:
+def assess(findings: Sequence[Finding], label: TrustLabel, ctx: RequestContext, cfg: RiskConfig, ceiling: int = 100) -> RiskAssessment:
     base, agreed = combine(findings, cfg)
     profile = PROFILES[label]
     categories = {f.category for f in findings if f.contribution >= 0.15}
@@ -104,7 +104,7 @@ def assess(findings: Sequence[Finding], label: TrustLabel, ctx: RequestContext, 
     # Context only amplifies evidence that is already there: harmless text stays harmless in a sensitive application.
     room = base * (1 - base)
     lifts = (cfg.action_weight * action * room, cfg.exposure_weight * exposure * room, cfg.tool_weight * tool * room)
-    score = _round5(base + sum(lifts))
+    score = min(_round5(base + sum(lifts)), ceiling)
     level = cfg.level(score)
 
     top = max(findings, key=lambda f: f.contribution, default=None)
