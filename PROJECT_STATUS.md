@@ -26,7 +26,7 @@ Updated 25 December 2026, version 0.1.0. Read this first when you continue the w
 
 ## Not built or not checked
 
-- The Node.js stage that builds the dashboard inside the container image hasn't been run in Docker. Everything else in the image was tested with a dashboard built outside.
+- The Node.js stage that builds the dashboard inside the container image hasn't been run in Docker, because its base image would have been one more download. The same commands with the same files gave exactly the tested dashboard outside Docker. Everything else in the image was tested.
 - The base images of the containers weren't scanned for vulnerabilities.
 - Nobody outside the project has reviewed or attacked the gateway.
 - The gateway wasn't connected to a real language model. The examples use a small stand-in, because no outside service was to be used.

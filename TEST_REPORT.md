@@ -158,7 +158,7 @@ Client, gateway and database shared the laptop, and other programs were using ha
 
 - **Packages:** `pip-audit` and `npm audit` reported no known vulnerability on the day of the test. Python packages are locked with checksums.
 - **Hostile input:** texts of 190,000 characters built to slow down the checks take less than a second. Zip bombs, broken files and files with a wrong extension are refused. PDF and Word files are read in a separate process with a time limit.
-- **Container:** started from nothing with a new database. It runs as an ordinary user, without extra rights, with a read-only file system and about 100 MB of memory. The dashboard in that test was built outside the container, and the base images weren't scanned.
+- **Container:** started from nothing with a new database. It runs as an ordinary user, without extra rights, with a read-only file system and about 100 MB of memory. The dashboard in that test was built outside the container, from the same files with the same commands. The base images weren't scanned.
 - **Database rights:** the account of the gateway can't change or delete audit entries. A test tries it.
 
 ## What these numbers don't tell you
