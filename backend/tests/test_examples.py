@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+from argparse import Namespace
 from pathlib import Path
 
 import httpx
@@ -10,6 +11,7 @@ import pytest
 from conftest import Client
 from fastapi.testclient import TestClient
 
+from sentinel.cli import cmd_register_demo
 from sentinel.db import session_factory
 from sentinel.demo import TOOLS, register
 from sentinel_sdk import AsyncSentinel, Sentinel
@@ -37,6 +39,22 @@ def test_registering_twice_keeps_one_working_key(app, key, admin):
     assert Client(app, second).call("POST", "/inspect", json={"text": "hi"}).status_code == 200
     names = [t["name"] for t in admin.get("/registry")["tools"]]
     assert all(names.count(t.name) == 1 for t in TOOLS) and len(TOOLS) == 6
+
+
+def test_registering_works_where_files_cannot_be_written(app, tmp_path, monkeypatch, capsys):
+    """As in the container. The key must not get lost."""
+    root = tmp_path / "a-file"
+    root.write_text("")
+    monkeypatch.setattr("sentinel.config.ROOT", root)
+    cmd_register_demo(Namespace())
+    shown = capsys.readouterr().out.split("SENTINEL_API_KEY=")[1].strip()
+    assert Client(app, shown).call("POST", "/inspect", json={"text": "hi"}).status_code == 200
+
+    monkeypatch.setattr("sentinel.config.ROOT", tmp_path)
+    cmd_register_demo(Namespace())
+    assert "sntl_" not in capsys.readouterr().out
+    stored = (tmp_path / ".secrets" / "demo.env").read_text().strip().split("=")[1]
+    assert Client(app, stored).call("POST", "/inspect", json={"text": "hi"}).status_code == 200
 
 
 def test_chatbot(sentinel, admin):

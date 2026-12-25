@@ -136,10 +136,18 @@ def cmd_register_demo(_: argparse.Namespace) -> None:
 
     if get_settings().env == "production":
         sys.exit("The demo application is not meant for production")
+    target = ROOT / ".secrets" / "demo.env"
+    try:
+        target.parent.mkdir(exist_ok=True)
+        target.touch()
+    except OSError:  # The container has a read-only file system.
+        with session_factory()() as db:
+            key = register(db)
+        print("Registered the demo application. Older demo keys no longer work. This key is shown only once:")
+        print(f"SENTINEL_API_KEY={key}")
+        return
     with session_factory()() as db:
         key = register(db)
-    target = ROOT / ".secrets" / "demo.env"
-    target.parent.mkdir(exist_ok=True)
     target.write_text(f"SENTINEL_API_KEY={key}\n", encoding="utf-8")
     print(f"Registered the demo application. Its API key is in {target.relative_to(ROOT).as_posix()}, older demo keys no longer work")
 

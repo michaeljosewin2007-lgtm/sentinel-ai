@@ -8,6 +8,33 @@ This takes about ten minutes. Everything runs on your machine and with made-up d
 .venv\Scripts\python -m sentinel.cli register-demo
 ```
 
+<details>
+<summary>If the gateway runs in a container</summary>
+
+The example programs still run on your machine and need the SDK in `.venv`:
+
+```powershell
+python -m venv .venv
+```
+
+```powershell
+.venv\Scripts\python -m pip install ./sdk/python
+```
+
+Register the example application in the container. It can't write files, so it shows the API key once:
+
+```powershell
+docker compose --profile app run --rm gateway python -m sentinel.cli register-demo
+```
+
+Set the key in the terminal in which you start the examples:
+
+```powershell
+$env:SENTINEL_API_KEY = "sntl_..."
+```
+
+</details>
+
 ## 1. Let an attack happen
 
 ```powershell
