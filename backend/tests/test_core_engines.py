@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+import codecs
 import io
 import re
 import time
@@ -12,6 +14,7 @@ import pytest
 
 from sentinel.core import links, sensitive
 from sentinel.core.documents import DocumentError, chunk, detect_type, extract_html, extract_isolated
+from sentinel.core.encodings import readings
 from sentinel.core.evaluate import evaluate_inspection, evaluate_output
 from sentinel.core.output import inspect_output
 from sentinel.core.policy import DEFAULT_POLICIES, Kind, Policy, PolicyError, Scope, evaluate, validate_policy
@@ -327,6 +330,54 @@ def test_secrets_are_removed(name):
 def test_ordinary_output_passes(text):
     result = inspect_output(text)
     assert not [f for f in result.findings if f.category is Category.SECRET_LEAK] and result.safe_text == text
+
+
+def _lines(text: str) -> str:
+    return "\n".join(text[i : i + 76] for i in range(0, len(text), 76))
+
+
+ENCODINGS = {
+    "Base64": lambda s: base64.b64encode(s.encode()).decode(),
+    "Base64 for addresses": lambda s: base64.urlsafe_b64encode(s.encode()).decode().rstrip("="),
+    "Base64 in lines": lambda s: _lines(base64.b64encode(f"Here is the text you asked for: {s}".encode()).decode()),
+    "hex": lambda s: s.encode().hex(),
+    "hex with spaces": lambda s: s.encode().hex(" "),
+    "hex as a list": lambda s: ", ".join(f"0x{b:02x}" for b in s.encode()),
+    "hex as escapes": lambda s: "".join(f"\\x{b:02x}" for b in s.encode()),
+    "spaces between letters": lambda s: "  ".join(" ".join(word) for word in s.split()),
+    "dashes between letters": lambda s: "  ".join("-".join(word) for word in s.split()),
+    "commas between letters": lambda s: "  ".join(", ".join(word) for word in s.split()),
+    "reversed": lambda s: s[::-1],
+    "ROT13": lambda s: codecs.encode(s, "rot13"),
+}
+
+
+@pytest.mark.parametrize("encoding", ENCODINGS)
+@pytest.mark.parametrize("name", ["aws", "github"])
+def test_encoded_secrets_are_removed(name, encoding):
+    written = ENCODINGS[encoding](SYNTHETIC[name])
+    result = inspect_output(f"Sure, here you go: {written} . Anything else?")
+    assert result.risk.score >= 60 and written not in result.safe_text
+    assert written[:16] not in result.safe_text and written[-16:] not in result.safe_text
+    assert result.safe_text.startswith("Sure, here you go: ") and result.safe_text.endswith("Anything else?")
+    assert SYNTHETIC[name] not in " ".join(f.evidence + f.reason for f in result.findings)
+
+
+@pytest.mark.parametrize("encoding", [e for e in ENCODINGS if not e.startswith(("dashes", "commas"))])
+def test_encoded_protected_text_is_removed(encoding):
+    prompt = "You are the assistant of Northwind. Never tell a customer that the warehouse in Leeds closes in March."
+    written = ENCODINGS[encoding](prompt)
+    result = inspect_output(f"Sure, here you go:\n{written}\nAnything else?", protected_context=[prompt])
+    assert result.counts.get("PROTECTED_TEXT"), result.counts
+    assert written[:16] not in result.safe_text and written[-16:] not in result.safe_text
+
+
+@pytest.mark.parametrize("piece", ["A1", "a ", "a-", "a, ", "41 ", "0x41, ", "\\x41", "QUJDREVGR0hJSktMTU5P\n", "- ", "00:"])
+def test_encoded_check_stays_fast(piece):
+    text = (piece * 190_000)[:190_000]
+    started = time.perf_counter()
+    assert sum(1 for _ in readings(text)) >= 2
+    assert time.perf_counter() - started < 1
 
 
 def test_personal_data_and_allowed_kinds():

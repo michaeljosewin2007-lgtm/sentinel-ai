@@ -11,9 +11,10 @@ import math
 import re
 from collections import Counter
 from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
-from .normalize import _STRIP, decode_blobs
+from .encodings import readings
+from .normalize import _STRIP
 from .types import Category
 
 C = Category
@@ -238,10 +239,23 @@ DETECTORS: tuple[Detector, ...] = (
 )
 _ENV_LINE = re.compile(r"^(?:export )?[A-Z][A-Z0-9_]{3,60}=[^\s=][^\n]{0,300}$", re.M)
 
+_SECRETS = tuple(d for d in DETECTORS if d.category is C.SECRET_LEAK)
 SECRET_KINDS = frozenset(d.kind for d in DETECTORS if d.category is C.SECRET_LEAK)
 PII_KINDS = frozenset(d.kind for d in DETECTORS if d.category is C.PII_LEAK)
 #: Everything a policy can ask for. The last four come from functions here and in links.py, not from a pattern.
 LEAK_KINDS = (*dict.fromkeys(d.kind for d in DETECTORS), "DATA_IN_IMAGE_URL", "DATA_IN_LINK_URL", "PROTECTED_TEXT", "ENVIRONMENT_DUMP")
+
+
+def _with_encoded(text: str, hits: list[Hit], find: Callable[[str], list[Hit]]) -> list[Hit]:
+    """Adds what `find` sees in other readings of the text. The whole encoded run counts as the hit."""
+    found = list(hits)
+    for reading in readings(text):
+        for h in find(reading.text):
+            start, end = reading.original(h.start, h.end)
+            if not any(f.start <= start and end <= f.end for f in found):
+                detail = f"{h.detail}, " if h.detail else ""
+                found.append(replace(h, start=start, end=end, detail=f"{detail}written as {reading.name}"))
+    return found
 
 
 def _scan(text: str, detectors: Iterable[Detector]) -> list[Hit]:
@@ -287,8 +301,11 @@ def protect(name: str, text: str, key: bytes) -> ProtectedItem:
 
 
 def find_protected(text: str, items: Sequence[ProtectedItem], key: bytes) -> list[Hit]:
-    if not items:
-        return []
+    """Registered text in the answer, also when it is encoded."""
+    return _with_encoded(text, _protected(text, items, key), lambda t: _protected(t, items, key)) if items else []
+
+
+def _protected(text: str, items: Sequence[ProtectedItem], key: bytes) -> list[Hit]:
     spans = [(m.group().casefold(), m.start(), m.end()) for m in _WORDS.finditer(text)]
     words = [s[0] for s in spans]
     hits: list[Hit] = []
@@ -327,9 +344,7 @@ def find_sensitive(text: str, *, pii: bool = True, config: bool = True, encoded:
         if len(lines) >= 3:
             hits += [Hit("ENVIRONMENT_DUMP", C.CONFIG_LEAK, m.start(), m.end(), 0.8, 0.8) for m in lines]
     if encoded:
-        for encoding, decoded, (start, end) in decode_blobs(text):
-            inner = _scan(decoded, (d for d in DETECTORS if d.category is C.SECRET_LEAK))
-            hits += [Hit(h.kind, h.category, start, end, h.severity, h.confidence, f"{encoding}-encoded") for h in inner[:1]]
+        hits = _with_encoded(text, hits, lambda t: _scan(t, _SECRETS))
     return sorted(hits, key=lambda h: (h.start, -h.severity))
 
 
