@@ -258,6 +258,8 @@ def test_url_tricks(url):
         "reports/.. /x",
         "other/x",
         "reportsX/y",
+        "reports/\u2025/x",
+        "reports\uff0f..\uff0fx",
     ],
 )
 def test_path_tricks(path):

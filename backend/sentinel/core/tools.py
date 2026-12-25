@@ -9,6 +9,7 @@ import hashlib
 import ipaddress
 import json
 import re
+import unicodedata
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal
@@ -158,7 +159,7 @@ def check_url(value: str, allowed: Sequence[str]) -> str | None:
 
 
 def check_path(value: str, prefixes: Sequence[str]) -> str | None:
-    decoded = unquote(unquote(value)).replace("\\", "/")
+    decoded = unicodedata.normalize("NFKC", unquote(unquote(value))).replace("\\", "/")
     if _CONTROL.search(decoded):
         return "contains control characters"
     if decoded.startswith(("/", "~")) or re.match(r"^[A-Za-z]:", decoded):
