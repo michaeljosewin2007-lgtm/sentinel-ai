@@ -46,6 +46,8 @@ if question.allowed and page.allowed:
 
 Always show `safe_output`, not your own `answer`.
 
+If your application shows answers as HTML or Markdown, also set a content security policy that allows images only from your own servers (`img-src 'self'`). An image address can carry data to someone else as soon as it is displayed.
+
 | Constructor | For |
 |---|---|
 | `Segment.system`, `Segment.developer` | your own instructions. Needs a key with the scope `assert:trusted` |

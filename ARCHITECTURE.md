@@ -33,7 +33,7 @@ Step 3 is the important one. Detection in step 2 can miss an attack. The rule in
 | [core/risk.py](backend/sentinel/core/risk.py) | Turns findings into a score, see [docs/RISK_SCORING.md](docs/RISK_SCORING.md) |
 | [core/policy.py](backend/sentinel/core/policy.py) | Policy language, evaluation and the built-in policies |
 | [core/tools.py](backend/sentinel/core/tools.py) | Checks for one tool call |
-| [core/output.py](backend/sentinel/core/output.py), [core/sensitive.py](backend/sentinel/core/sensitive.py) | Finds and removes sensitive data |
+| [core/output.py](backend/sentinel/core/output.py), [core/sensitive.py](backend/sentinel/core/sensitive.py), [core/links.py](backend/sentinel/core/links.py) | Finds and removes sensitive data, and addresses that carry data away |
 | [core/documents.py](backend/sentinel/core/documents.py) | File types, text extraction, passages |
 | [services/](backend/sentinel/services/) | Connects the core with the database: events, provenance, approvals, audit trail, settings |
 | [api/](backend/sentinel/api/) | Routes. `gateway.py` for applications, `dashboard.py` for people |

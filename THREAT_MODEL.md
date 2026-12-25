@@ -46,7 +46,7 @@ outside world | application | gateway | database
 | Tool call caused by outside content | Blocked if that content is the origin. Approval if the model has read outside content and the tool changes something | Needs the application to report the context. Read-only tools still run |
 | Allowed tool with harmful arguments | Types, limits, allowed hosts, folders and mail domains, search for secrets and injected text | Harmful values that fit the definition. Keep definitions narrow |
 | Reused or altered approval | Tied to the exact call, works once, expires | A person who approves without reading |
-| Data carried out through links or images | Links and images with long values in the address are blocked in output, unless the host is on your list | Short values, and hosts on your list |
+| Data carried out through links or images | Images, links and other addresses with long values are blocked in output, in Markdown and HTML, unless the host is on your list | Short values, data split over several images, and hosts on your list |
 | Secrets or the system prompt in an answer | Patterns with checksums, keyed fingerprints for registered texts | Paraphrased or translated secrets, unusual formats |
 | False or misleading content without an instruction | None. The gateway does not check facts | A forged bank account number in a document looks like any other document |
 | Attack on the optional classifier | It can only raise suspicion, reads content as data, and answers in a fixed format | It may miss attacks |

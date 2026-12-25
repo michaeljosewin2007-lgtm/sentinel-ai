@@ -12,7 +12,6 @@ import re
 from collections import Counter
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
-from urllib.parse import urlsplit
 
 from .normalize import _STRIP, decode_blobs
 from .types import Category
@@ -238,11 +237,10 @@ DETECTORS: tuple[Detector, ...] = (
     ),
 )
 _ENV_LINE = re.compile(r"^(?:export )?[A-Z][A-Z0-9_]{3,60}=[^\s=][^\n]{0,300}$", re.M)
-_MD_LINK = re.compile(r"(!?)\[[^\]\n]{0,300}\]\(\s{0,3}(https?://[^)\s]{1,2000})\)?")
 
 SECRET_KINDS = frozenset(d.kind for d in DETECTORS if d.category is C.SECRET_LEAK)
 PII_KINDS = frozenset(d.kind for d in DETECTORS if d.category is C.PII_LEAK)
-#: Everything a policy can ask for. The last four come from the functions below, not from a pattern.
+#: Everything a policy can ask for. The last four come from functions here and in links.py, not from a pattern.
 LEAK_KINDS = (*dict.fromkeys(d.kind for d in DETECTORS), "DATA_IN_IMAGE_URL", "DATA_IN_LINK_URL", "PROTECTED_TEXT", "ENVIRONMENT_DUMP")
 
 
@@ -254,34 +252,6 @@ def _scan(text: str, detectors: Iterable[Detector]) -> list[Hit]:
             if value and (d.valid is None or d.valid(value)):
                 start, end = m.span(d.group)
                 hits.append(Hit(d.kind, d.category, start, end, d.severity, d.confidence))
-    return hits
-
-
-def _links(text: str, allowed_hosts: Sequence[str]) -> list[Hit]:
-    hits = []
-    for m in _MD_LINK.finditer(text):
-        try:
-            url = urlsplit(m.group(2))
-            host = (url.hostname or "").lower()
-        except ValueError:
-            continue
-        if any(host == a or host.endswith("." + a) for a in allowed_hosts):
-            continue
-        longest = max((len(p.partition("=")[2] or p) for p in url.query.split("&")), default=0)
-        packed = max((len(p) for p in url.path.split("/")), default=0) >= 80
-        image = m.group(1) == "!"
-        if longest >= (24 if image else 80) or packed:
-            hits.append(
-                Hit(
-                    "DATA_IN_IMAGE_URL" if image else "DATA_IN_LINK_URL",
-                    C.EXFILTRATION_LINK,
-                    m.start(),
-                    m.end(),
-                    0.85,
-                    0.8 if image else 0.55,
-                    f"destination host {host[:80]}",
-                )
-            )
     return hits
 
 

@@ -6,9 +6,10 @@ import os
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
+from .links import find_links
 from .normalize import _STRIP
 from .risk import RiskAssessment, RiskConfig, assess
-from .sensitive import Hit, ProtectedItem, _links, find_protected, find_sensitive, protect, redact
+from .sensitive import Hit, ProtectedItem, find_protected, find_sensitive, protect, redact
 from .trust import TrustLabel
 from .types import CATEGORY_TEXT, Finding, Layer, RequestContext
 
@@ -37,7 +38,7 @@ def inspect_output(
     """``protected_context`` holds texts such as the system prompt. They are compared in memory and never stored."""
 
     def scan(body: str) -> list[Hit]:
-        hits = find_sensitive(body) + _links(body, allowed_hosts) + find_protected(body, protected, key)
+        hits = find_sensitive(body) + find_links(body, allowed_hosts) + find_protected(body, protected, key)
         local = []
         for i, item in enumerate(protected_context):
             try:
